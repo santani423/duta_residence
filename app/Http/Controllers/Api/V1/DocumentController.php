@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Controllers\Controller;
 use App\Models\Billing;
 use App\Models\Cluster;
+use App\Models\LandingContactSetting;
 use App\Models\PaymentScheme;
 use App\Models\PaymentTransaction;
 use App\Models\Receipt;
@@ -114,8 +115,32 @@ private function kwitansi(Request $request, array $data, string $filename)
     {
         $billings = $this->filteredBillings($request)->get();
         $penaltyDetails = $billings->mapWithKeys(fn (Billing $billing) => [$billing->id => $penaltyService->calculateInvoiceTotal($billing)]);
+        $unit = $request->filled('unit_id')
+            ? Unit::query()->with(['cluster', 'resident', 'tenantResident'])->whereKey(trim($request->query('unit_id')))->first()
+            : null;
+        $residentName = $unit?->billing_payer === 'penyewa'
+            ? ($unit->tenantResident?->name ?? $unit->resident?->name)
+            : ($unit?->resident?->name ?? $unit?->tenantResident?->name);
+        $lastBilling = $unit?->billings()
+            ->where('status_id', '!=', Billing::STATUS_CANCELLED)
+            ->orderByDesc('year')->orderByDesc('month')
+            ->first();
+        $lastFee = $lastBilling
+            ? max(0, (float) $lastBilling->amount - (float) $lastBilling->discount)
+            : null;
+        $grandTotals = [
+            'principal_amount' => $penaltyDetails->sum('principal_amount'),
+            'penalty_amount' => $penaltyDetails->sum('penalty_amount'),
+            'total_amount' => $penaltyDetails->sum('total_amount'),
+        ];
+        $address = $unit
+            ? trim(($unit->cluster?->name ?? '').' '.($unit->block ?? '').'/'.($unit->lot_number ?? ''))
+            : null;
+        $contact = LandingContactSetting::query()->first();
+        $adminNumber = $contact?->phone ?: ($contact?->whatsapp ?: '-');
+        $printDate = now()->locale('id')->translatedFormat('d F Y');
 
-        return Pdf::loadHTML(view('pdf.billing-recap', compact('billings', 'penaltyDetails'))->render())
+        return Pdf::loadHTML(view('pdf.billing-recap', compact('billings', 'penaltyDetails', 'unit', 'residentName', 'address', 'lastFee', 'grandTotals', 'adminNumber', 'printDate'))->render())
             ->download('billing-recap.pdf');
     }
 
@@ -132,6 +157,8 @@ private function kwitansi(Request $request, array $data, string $filename)
         return response()->streamDownload(function () use ($billings, $penaltyService) {
             $out = fopen('php://output', 'w');
             fwrite($out, "\xEF\xBB\xBF"); // BOM supaya Excel mendeteksi UTF-8 dengan benar.
+            fputcsv($out, ['SURAT TAGIHAN IURAN PEMELIHARAAN KEBERSIHAN LINGKUNGAN (IPKL) PERUMAHAN DUTA INDAH RESIDANCE']);
+            fputcsv($out, ['']);
             fputcsv($out, [
                 'ID', 'Penghuni', 'Unit', 'Cluster', 'Periode', 'Tipe', 'Pokok', 'Diskon',
                 'Umur Tunggakan (bulan)', 'Denda', 'Total', 'Sudah Dibayar', 'Sisa Tagihan',
@@ -173,7 +200,7 @@ private function kwitansi(Request $request, array $data, string $filename)
             ->when($request->query('month'), fn ($q, $value) => $q->where('month', $value))
             ->when($request->query('status_id'), fn ($q, $value) => $q->where('status_id', $value))
             ->when($request->boolean('outstanding'), fn ($q) => $q->outstanding())
-            ->orderBy('year')->orderBy('month');
+            ->orderByDesc('year')->orderByDesc('month');
     }
 
     public function paymentTransactions(Request $request)

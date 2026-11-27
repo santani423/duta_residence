@@ -169,6 +169,7 @@ export default function BillingsPage({ mode = 'outstanding' }) {
   const nominalDiscount = toNominalDiscount(discountTarget?.amount, watchedDiscount, discountType);
 
   async function handleExport(format) {
+    if (!filterUnitId || exporting) return;
     setExporting(format);
     try {
       const { search: _search, page: _page, per_page: _perPage, ...filters } = listParams;
@@ -273,8 +274,8 @@ export default function BillingsPage({ mode = 'outstanding' }) {
               </>
             )}
             <Can permission="documents.generate">
-              <Button icon={<FilePdfOutlined />} loading={exporting === 'pdf'} disabled={Boolean(exporting)} onClick={() => handleExport('pdf')}>Download PDF</Button>
-              <Button icon={<FileExcelOutlined />} loading={exporting === 'excel'} disabled={Boolean(exporting)} onClick={() => handleExport('excel')}>Download Excel</Button>
+              <Button icon={<FilePdfOutlined />} loading={exporting === 'pdf'} disabled={!filterUnitId || Boolean(exporting)} onClick={() => handleExport('pdf')}>Download PDF</Button>
+              <Button icon={<FileExcelOutlined />} loading={exporting === 'excel'} disabled={!filterUnitId || Boolean(exporting)} onClick={() => handleExport('excel')}>Download Excel</Button>
             </Can>
           </Space>
         }

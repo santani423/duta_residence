@@ -185,7 +185,7 @@ class _BillsSection extends StatefulWidget {
 
   @override
   State<_BillsSection> createState() => _BillsSectionState();
-}``
+}
 
 class _BillsSectionState extends State<_BillsSection> {
   late Future<Map<String, dynamic>> _future;
