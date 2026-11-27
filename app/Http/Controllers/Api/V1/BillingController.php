@@ -80,11 +80,26 @@ class BillingController extends Controller
             'year' => ['required', 'integer', 'min:2020', 'max:2100'],
             'month' => ['required', 'integer', 'between:1,12'],
             'amount' => ['required', 'numeric', 'min:0'],
+            'description' => ['required', 'string', 'max:500'],
         ]);
 
-        $billing = $service->prepareSpecial(Unit::findOrFail($data['unit_id']), $data['year'], $data['month'], $data['amount'], $request->user()->id);
+        $billing = $service->prepareSpecial(Unit::findOrFail($data['unit_id']), $data['year'], $data['month'], $data['amount'], trim($data['description']), $request->user()->id);
 
         return $this->success($billing->load('unit'), 'Tagihan khusus berhasil dibuat.', 201);
+    }
+
+    public function updateSpecialDescription(Request $request, Billing $billing, AuditService $auditService)
+    {
+        abort_unless($billing->billing_type === 'special', 404);
+
+        $data = $request->validate([
+            'description' => ['required', 'string', 'max:500'],
+        ]);
+        $before = ['description' => $billing->description];
+        $billing->update(['description' => trim($data['description'])]);
+        $auditService->log('special_billing_description_updated', 'billings', 'UPDATE', $billing, $before, ['description' => $billing->description]);
+
+        return $this->success($billing->fresh(['unit.cluster', 'unit.resident', 'status']), 'Keterangan tagihan khusus berhasil diperbarui.');
     }
 
     /**

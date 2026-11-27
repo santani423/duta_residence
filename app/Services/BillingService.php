@@ -60,7 +60,7 @@ class BillingService
         });
     }
 
-    public function prepareSpecial(Unit $unit, int $year, int $month, float $amount, int $userId): Billing
+    public function prepareSpecial(Unit $unit, int $year, int $month, float $amount, string $description, int $userId): Billing
     {
         $discount = $this->discountService->calculateForNewBilling($unit, $amount);
 
@@ -73,6 +73,7 @@ class BillingService
             'discount_rule_id' => $discount['rule']?->id,
             'status_id' => '01',
             'billing_type' => 'special',
+            'description' => $description,
             'is_penalty_eligible' => $unit->is_penalty_eligible,
             'is_discount_eligible' => $unit->is_discount_eligible,
             'created_by' => $userId,

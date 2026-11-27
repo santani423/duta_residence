@@ -133,6 +133,7 @@ export const api = {
     pendingApproval: (params) => http.get('/billings/pending-approval', { params }),
     prepareMonthly: (payload) => http.post('/billings/prepare-monthly', payload),
     prepareSpecial: (payload) => http.post('/billings/prepare-special', payload),
+    updateSpecial: (id, payload) => http.put(`/billings/${id}/special-description`, payload),
     prepareBack: (payload) => http.post('/billings/prepare-back', payload),
     backRange: (params) => http.get('/billings/back-range', { params }),
     previewBackRate: (params) => http.get('/billings/back-preview', { params }),

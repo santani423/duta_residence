@@ -30,7 +30,7 @@
     @endif
     <p class="billing-intro">Berdasarkan catatan kami, Bapak/Ibu/Sdr/i. mempunyai tagihan IPKL sebagai berikut:</p>
     <table class="billing-recap-table">
-        <thead><tr><th>No.</th><th>Umur Tunggakan</th><th>Periode</th><th class="right">Pokok</th><th class="right">Denda</th><th class="right">Total</th><th>Ket.</th></tr></thead>
+        <thead><tr><th>No.</th><th>Umur Tunggakan</th><th>Periode</th><th>Keterangan</th><th class="right">Pokok</th><th class="right">Denda</th><th class="right">Total</th><th>Ket.</th></tr></thead>
         <tbody>
             @foreach ($billings as $billing)
                 @php($detail = $penaltyDetails[$billing->id])
@@ -38,6 +38,7 @@
                     <td>{{ $loop->iteration }}</td>
                     <td>{{ $detail['overdue_months'] }} bulan</td>
                     <td>{{ sprintf('%04d-%02d', $billing->year, $billing->month) }}</td>
+                    <td>{{ $billing->description ?: '-' }}</td>
                     <td class="right">Rp {{ number_format($detail['principal_amount'], 0, ',', '.') }}</td>
                     <td class="right">Rp {{ number_format($detail['penalty_amount'], 0, ',', '.') }}</td>
                     <td class="right">Rp {{ number_format($detail['total_amount'], 0, ',', '.') }}</td>
@@ -45,7 +46,7 @@
                 </tr>
             @endforeach
             <tr class="billing-grand-total">
-                <th colspan="3" class="right">TOTAL KESELURUHAN</th>
+                <th colspan="4" class="right">TOTAL KESELURUHAN</th>
                 <th class="right">Rp {{ number_format($grandTotals['principal_amount'], 0, ',', '.') }}</th>
                 <th class="right">Rp {{ number_format($grandTotals['penalty_amount'], 0, ',', '.') }}</th>
                 <th class="right">Rp {{ number_format($grandTotals['total_amount'], 0, ',', '.') }}</th>

@@ -31,7 +31,7 @@ class DiscountFeatureTest extends TestCase
         $unit = Unit::factory()->create(['resident_id' => $resident->id, 'is_discount_eligible' => true, 'discount_rule_id' => $rule->id]);
         $user = User::factory()->create();
 
-        $billing = app(BillingService::class)->prepareSpecial($unit, 2026, 7, 500000, $user->id);
+        $billing = app(BillingService::class)->prepareSpecial($unit, 2026, 7, 500000, 'Tagihan tambahan', $user->id);
 
         $this->assertSame(25000.0, (float) $billing->discount);
         $this->assertSame($rule->id, $billing->discount_rule_id);
@@ -44,7 +44,7 @@ class DiscountFeatureTest extends TestCase
         $unit = Unit::factory()->create(['resident_id' => $resident->id, 'is_discount_eligible' => true, 'discount_rule_id' => $rule->id]);
         $user = User::factory()->create();
 
-        $billing = app(BillingService::class)->prepareSpecial($unit, 2026, 7, 400000, $user->id);
+        $billing = app(BillingService::class)->prepareSpecial($unit, 2026, 7, 400000, 'Tagihan tambahan', $user->id);
 
         $this->assertSame(40000.0, (float) $billing->discount);
     }
@@ -56,7 +56,7 @@ class DiscountFeatureTest extends TestCase
         $unit = Unit::factory()->create(['resident_id' => $resident->id, 'is_discount_eligible' => false, 'discount_rule_id' => $rule->id]);
         $user = User::factory()->create();
 
-        $billing = app(BillingService::class)->prepareSpecial($unit, 2026, 7, 400000, $user->id);
+        $billing = app(BillingService::class)->prepareSpecial($unit, 2026, 7, 400000, 'Tagihan tambahan', $user->id);
 
         $this->assertSame(0.0, (float) $billing->discount);
     }

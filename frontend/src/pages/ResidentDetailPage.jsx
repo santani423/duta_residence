@@ -299,13 +299,14 @@ function UnitInfoTab({ resident, units, unitId, onSelectUnit }) {
 function BillingsTab({ residentId, unitId, units }) {
   const table = useTableState();
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [editingSpecial, setEditingSpecial] = useState(null);
   const [form] = Form.useForm();
   const queryClient = useQueryClient();
   const { can } = useAuth();
   const query = useQuery({ queryKey: ['residents', residentId, 'billings', unitId, table.params], queryFn: () => api.residents.billings(residentId, { ...table.params, unit_id: unitId || undefined }) });
 
   const create = useMutation({
-    mutationFn: (values) => api.billings.prepareSpecial({ unit_id: values.unit_id, year: values.period.year(), month: values.period.month() + 1, amount: values.amount }),
+    mutationFn: (values) => api.billings.prepareSpecial({ unit_id: values.unit_id, year: values.period.year(), month: values.period.month() + 1, amount: values.amount, description: values.description.trim() }),
     onSuccess: () => {
       message.success('Tagihan khusus berhasil dibuat');
       setDrawerOpen(false);
@@ -318,10 +319,38 @@ function BillingsTab({ residentId, unitId, units }) {
     },
   });
 
+  const updateSpecial = useMutation({
+    mutationFn: (values) => api.billings.updateSpecial(editingSpecial.id, { description: values.description.trim() }),
+    onSuccess: () => {
+      message.success('Keterangan tagihan khusus berhasil diperbarui');
+      setDrawerOpen(false);
+      setEditingSpecial(null);
+      form.resetFields();
+      queryClient.invalidateQueries({ queryKey: ['residents', residentId, 'billings'] });
+    },
+    onError: (error) => {
+      form.setFields(mapValidationErrors(error));
+      message.error(getApiErrorMessage(error));
+    },
+  });
+
+  function openCreateSpecial() {
+    setEditingSpecial(null);
+    form.resetFields();
+    form.setFieldsValue({ unit_id: unitId || units[0]?.id, period: dayjs() });
+    setDrawerOpen(true);
+  }
+
+  function openEditSpecial(row) {
+    setEditingSpecial(row);
+    form.setFieldsValue({ description: row.description || '' });
+    setDrawerOpen(true);
+  }
+
   return (
     <section>
       <UnitScopeNote unitId={unitId} units={units} />
-      <FilterBar extra={can('billings.prepare-special') ? <Button type="primary" icon={<PlusOutlined />} onClick={() => setDrawerOpen(true)}>Buat Tagihan Khusus</Button> : null}>
+      <FilterBar extra={can('billings.prepare-special') ? <Button type="primary" icon={<PlusOutlined />} onClick={openCreateSpecial}>Buat Tagihan Khusus</Button> : null}>
         <InputNumber placeholder="Tahun" value={table.filters.year} onChange={(value) => table.setFilters({ ...table.filters, year: value })} className="filter-input" />
         <Select allowClear placeholder="Bulan" value={table.filters.month} onChange={(value) => table.setFilters({ ...table.filters, month: value })} className="filter-input" options={Array.from({ length: 12 }, (_, index) => ({ value: index + 1, label: dayjs().month(index).format('MMMM') }))} />
         <Select allowClear placeholder="Jenis Tagihan" value={table.filters.billing_type} onChange={(value) => table.setFilters({ ...table.filters, billing_type: value })} className="filter-input" options={[{ value: 'regular', label: 'Reguler' }, { value: 'special', label: 'Khusus' }, { value: 'back', label: 'Mundur' }]} />
@@ -336,6 +365,7 @@ function BillingsTab({ residentId, unitId, units }) {
           columns={[
             { title: 'Invoice', render: (_, row) => `BIL-${row.id}`, width: 110, fixed: 'left' },
             { title: 'Unit', dataIndex: 'unit_id', width: 90 },
+            { title: 'Keterangan', dataIndex: 'description', width: 240, render: (value) => value || '-' },
             { title: 'Jenis', dataIndex: 'billing_type', width: 100 },
                         { title: 'Jenis', dataIndex: 'billing_type', render: formatBillingType, width: 140 },
             { title: 'Periode', render: (_, row) => formatPeriod(row.year, row.month), width: 130 },
@@ -347,20 +377,32 @@ function BillingsTab({ residentId, unitId, units }) {
             { title: 'Dibayar', render: (_, row) => formatCurrency(row.penalty_detail?.total_paid ?? 0), width: 130 },
             { title: 'Sisa', render: (_, row) => formatCurrency(row.penalty_detail?.total_outstanding ?? 0), width: 130 },
             { title: 'Status', dataIndex: 'status_id', render: (value) => <StatusBadge type="billing" value={value} />, width: 120 },
+            { title: 'Aksi', width: 80, render: (_, row) => row.billing_type === 'special' && can('billings.prepare-special') ? <Button size="small" icon={<EditOutlined />} aria-label="Edit keterangan" onClick={() => openEditSpecial(row)} /> : null },
           ]}
         />
       </Card>
-      <Drawer title="Buat Tagihan Khusus" open={drawerOpen} onClose={() => setDrawerOpen(false)} width={420} extra={<Space><Button onClick={() => setDrawerOpen(false)}>Batal</Button><Button type="primary" loading={create.isPending} onClick={() => form.submit()}>Simpan</Button></Space>} destroyOnHidden>
-        <Form form={form} layout="vertical" onFinish={create.mutate} initialValues={{ unit_id: unitId || units[0]?.id, period: dayjs() }}>
-          <Form.Item label="Unit" name="unit_id" rules={[{ required: true }]}>
-            <Select options={units.map((unit) => ({ value: unit.id, label: unitLabel(unit) }))} />
-          </Form.Item>
-          <Form.Item label="Periode" name="period" rules={[{ required: true }]}>
-            <DatePicker picker="month" style={{ width: '100%' }} />
-          </Form.Item>
-          <Form.Item label="Nominal" name="amount" rules={[{ required: true }]}>
-            <MoneyInput />
-          </Form.Item>
+      <Drawer title={editingSpecial ? 'Edit Keterangan Tagihan Khusus' : 'Buat Tagihan Khusus'} open={drawerOpen} onClose={() => { setDrawerOpen(false); setEditingSpecial(null); form.resetFields(); }} width={420} extra={<Space><Button onClick={() => { setDrawerOpen(false); setEditingSpecial(null); form.resetFields(); }}>Batal</Button><Button type="primary" loading={create.isPending || updateSpecial.isPending} onClick={() => form.submit()}>Simpan</Button></Space>} destroyOnHidden>
+        <Form form={form} layout="vertical" onFinish={editingSpecial ? updateSpecial.mutate : create.mutate}>
+          {editingSpecial ? (
+            <Form.Item label="Keterangan" name="description" rules={[{ required: true, whitespace: true, message: 'Keterangan wajib diisi' }, { max: 500, message: 'Keterangan maksimal 500 karakter' }]}>
+              <Input.TextArea rows={4} maxLength={500} showCount />
+            </Form.Item>
+          ) : (
+            <>
+              <Form.Item label="Unit" name="unit_id" rules={[{ required: true, message: 'Pilih unit' }]}>
+                <Select options={units.map((unit) => ({ value: unit.id, label: unitLabel(unit) }))} />
+              </Form.Item>
+              <Form.Item label="Periode" name="period" rules={[{ required: true }]}>
+                <DatePicker picker="month" style={{ width: '100%' }} />
+              </Form.Item>
+              <Form.Item label="Nominal" name="amount" rules={[{ required: true }]}>
+                <MoneyInput />
+              </Form.Item>
+              <Form.Item label="Keterangan" name="description" rules={[{ required: true, whitespace: true, message: 'Keterangan wajib diisi' }, { max: 500, message: 'Keterangan maksimal 500 karakter' }]}>
+                <Input.TextArea rows={4} maxLength={500} showCount placeholder="Jelaskan alasan atau rincian tagihan khusus" />
+              </Form.Item>
+            </>
+          )}
         </Form>
       </Drawer>
     </section>

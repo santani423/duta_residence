@@ -281,6 +281,7 @@ Route::middleware(['auth:sanctum', 'single-session', 'audit', 'active-user'])->g
 
     Route::post('billings/prepare-monthly', [BillingController::class, 'prepareMonthly'])->middleware('permission:billings.prepare');
     Route::post('billings/prepare-special', [BillingController::class, 'prepareSpecial'])->middleware('permission:billings.prepare-special');
+    Route::put('billings/{billing}/special-description', [BillingController::class, 'updateSpecialDescription'])->middleware('permission:billings.prepare-special');
     Route::post('billings/prepare-back', [BillingController::class, 'prepareBack'])->middleware('permission:billings.prepare-back');
     Route::get('billings/back-range', [BillingController::class, 'backRange'])->middleware('permission:billings.prepare-back');
     Route::get('billings/back-preview', [BillingController::class, 'previewBackRate'])->middleware('permission:billings.prepare-back');

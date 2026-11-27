@@ -160,7 +160,7 @@ private function kwitansi(Request $request, array $data, string $filename)
             fputcsv($out, ['SURAT TAGIHAN IURAN PEMELIHARAAN KEBERSIHAN LINGKUNGAN (IPKL) PERUMAHAN DUTA INDAH RESIDANCE']);
             fputcsv($out, ['']);
             fputcsv($out, [
-                'ID', 'Penghuni', 'Unit', 'Cluster', 'Periode', 'Tipe', 'Pokok', 'Diskon',
+                'ID', 'Penghuni', 'Unit', 'Cluster', 'Periode', 'Tipe', 'Keterangan', 'Pokok', 'Diskon',
                 'Umur Tunggakan (bulan)', 'Denda', 'Total', 'Sudah Dibayar', 'Sisa Tagihan',
                 'Status', 'Disetujui', 'Tanggal Disetujui',
             ]);
@@ -174,6 +174,7 @@ private function kwitansi(Request $request, array $data, string $filename)
                     $billing->unit->cluster->name ?? '-',
                     sprintf('%04d-%02d', $billing->year, $billing->month),
                     $billing->billing_type === 'back' ? 'Tagihan Maju' : $billing->billing_type,
+                    $billing->description ?? '',
                     (float) $billing->amount,
                     (float) $billing->discount,
                     $detail['overdue_months'],

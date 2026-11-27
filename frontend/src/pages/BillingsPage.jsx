@@ -1,5 +1,5 @@
 import { Alert, Button, Card, Col, DatePicker, Drawer, Form, Input, InputNumber, Modal, Row, Select, Space, Statistic, Tabs, message } from 'antd';
-import { CheckOutlined, DollarOutlined, FileExcelOutlined, FilePdfOutlined, PercentageOutlined, PlusOutlined } from '@ant-design/icons';
+import { CheckOutlined, DollarOutlined, EditOutlined, FileExcelOutlined, FilePdfOutlined, PercentageOutlined, PlusOutlined } from '@ant-design/icons';
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import dayjs from 'dayjs';
 import { useEffect, useState } from 'react';
@@ -32,6 +32,7 @@ export default function BillingsPage({ mode = 'outstanding' }) {
   const [discountTarget, setDiscountTarget] = useState(null);
   const [exporting, setExporting] = useState(null);
   const [payTarget, setPayTarget] = useState(null);
+  const [specialBillingEdit, setSpecialBillingEdit] = useState(null);
   const [form] = Form.useForm();
   const [approveForm] = Form.useForm();
   const [discountForm] = Form.useForm();
@@ -103,10 +104,12 @@ export default function BillingsPage({ mode = 'outstanding' }) {
       year: values.period.year(),
       month: values.period.month() + 1,
       amount: values.amount,
+      description: values.description.trim(),
     }),
     onSuccess: () => {
       message.success('Tagihan khusus berhasil dibuat');
       setDrawer(null);
+      form.resetFields();
       queryClient.invalidateQueries({ queryKey: ['billings'] });
     },
     onError: (error) => {
@@ -114,6 +117,27 @@ export default function BillingsPage({ mode = 'outstanding' }) {
       message.error(getApiErrorMessage(error));
     },
   });
+
+  const updateSpecial = useMutation({
+    mutationFn: (values) => api.billings.updateSpecial(specialBillingEdit.id, { description: values.description.trim() }),
+    onSuccess: () => {
+      message.success('Keterangan tagihan khusus berhasil diperbarui');
+      setDrawer(null);
+      setSpecialBillingEdit(null);
+      form.resetFields();
+      queryClient.invalidateQueries({ queryKey: ['billings'] });
+    },
+    onError: (error) => {
+      form.setFields(mapValidationErrors(error));
+      message.error(getApiErrorMessage(error));
+    },
+  });
+
+  function editSpecialBilling(row) {
+    setSpecialBillingEdit(row);
+    form.setFieldsValue({ description: row.description || '' });
+    setDrawer('special-edit');
+  }
 
   const back = useMutation({
     mutationFn: (values) => api.billings.prepareBack({
@@ -191,6 +215,7 @@ export default function BillingsPage({ mode = 'outstanding' }) {
     { title: 'Periode', render: (_, row) => formatPeriod(row.year, row.month), width: 140 },
     { title: 'Tipe', dataIndex: 'billing_type', width: 100 },
       { title: 'Tipe', dataIndex: 'billing_type', render: formatBillingType, width: 140 },
+    { title: 'Keterangan', dataIndex: 'description', width: 220, render: (value) => value || '-' },
     { title: 'Nominal', dataIndex: 'amount', render: formatCurrency, width: 140 },
     { title: 'Diskon', dataIndex: 'discount', render: formatCurrency, width: 120 },
     { title: 'Umur Tunggakan', render: (_, row) => `${row.penalty_detail?.overdue_months ?? 0} bulan`, width: 130 },
@@ -204,12 +229,27 @@ export default function BillingsPage({ mode = 'outstanding' }) {
     ...(isHistory ? [
       { title: 'Tgl Bayar', dataIndex: 'paid_at', render: (value) => (value ? formatDateTime(value) : '-'), width: 170 },
       { title: 'No. Kuitansi', dataIndex: 'receipt_number', render: (value) => value || '-', width: 170 },
+      {
+        title: 'Aksi',
+        fixed: 'right',
+        width: 90,
+        render: (_, row) => row.billing_type === 'special' ? (
+          <Can permission="billings.prepare-special">
+            <Button size="small" icon={<EditOutlined />} aria-label="Edit keterangan" onClick={() => editSpecialBilling(row)} />
+          </Can>
+        ) : null,
+      },
     ] : [{
       title: 'Aksi',
       fixed: 'right',
       width: 320,
       render: (_, row) => (
         <Space>
+          {row.billing_type === 'special' ? (
+            <Can permission="billings.prepare-special">
+              <Button size="small" icon={<EditOutlined />} aria-label="Edit keterangan" onClick={() => editSpecialBilling(row)} />
+            </Can>
+          ) : null}
           <Can any={['payments.process', 'payments.create']}>
             <Button
               size="small"
@@ -343,9 +383,18 @@ export default function BillingsPage({ mode = 'outstanding' }) {
         </Form>
       </Drawer>
 
-    <Drawer title={drawer === 'special' ? 'Tagihan Khusus' : 'Tagihan Maju'} open={drawer === 'special' || drawer === 'back'} onClose={() => setDrawer(null)} width={620} extra={<Button type="primary" onClick={() => form.submit()} loading={special.isPending || back.isPending}>Simpan</Button>} destroyOnHidden>
-        {drawer === 'special' ? (
-          <Form form={form} layout="vertical" onFinish={special.mutate}>
+    <Drawer title={drawer === 'special-edit' ? 'Edit Keterangan Tagihan Khusus' : drawer === 'special' ? 'Tagihan Khusus' : 'Tagihan Maju'} open={drawer === 'special' || drawer === 'special-edit' || drawer === 'back'} onClose={() => { setDrawer(null); setSpecialBillingEdit(null); form.resetFields(); }} width={620} extra={<Button type="primary" onClick={() => form.submit()} loading={special.isPending || updateSpecial.isPending || back.isPending}>Simpan</Button>} destroyOnHidden>
+        {drawer === 'special' || drawer === 'special-edit' ? (
+          <Form form={form} layout="vertical" onFinish={drawer === 'special-edit' ? updateSpecial.mutate : special.mutate}>
+            {drawer === 'special-edit' ? (
+              <>
+                <Alert type="info" showIcon message={`Unit ${specialBillingEdit?.unit_id || ''} · ${formatPeriod(specialBillingEdit?.year, specialBillingEdit?.month)}`} style={{ marginBottom: 16 }} />
+                <Form.Item label="Keterangan" name="description" rules={[{ required: true, whitespace: true, message: 'Keterangan wajib diisi' }, { max: 500, message: 'Keterangan maksimal 500 karakter' }]}>
+                  <Input.TextArea rows={4} maxLength={500} showCount />
+                </Form.Item>
+              </>
+            ) : (
+              <>
             <Form.Item label="Unit" name="unit_id" rules={[{ required: true, message: 'Pilih unit' }]}>
               <UnitPicker />
             </Form.Item>
@@ -353,6 +402,11 @@ export default function BillingsPage({ mode = 'outstanding' }) {
               <DatePicker picker="month" style={{ width: '100%' }} />
             </Form.Item>
             <Form.Item label="Nominal" name="amount" rules={[{ required: true }]}><MoneyInput /></Form.Item>
+            <Form.Item label="Keterangan" name="description" rules={[{ required: true, whitespace: true, message: 'Keterangan wajib diisi' }, { max: 500, message: 'Keterangan maksimal 500 karakter' }]}>
+              <Input.TextArea rows={4} maxLength={500} showCount placeholder="Jelaskan alasan atau rincian tagihan khusus" />
+            </Form.Item>
+              </>
+            )}
           </Form>
         ) : (
           <Form form={form} layout="vertical" onFinish={back.mutate}>

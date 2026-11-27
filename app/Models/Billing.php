@@ -29,6 +29,7 @@ class Billing extends Model
         'penalty_waived_amount', 'penalty_notified_tier', 'discount', 'discount_rule_id',
         'discount_set_by', 'discount_set_at', 'discount_reason', 'payment_scheme_id', 'penalty_fixed', 'status_id',
         'is_penalty_eligible', 'is_discount_eligible', 'billing_type', 'approved_by',
+        'description',
         'approved_at', 'approval_notes', 'paid_at', 'receipt_number', 'loket_code',
         'processed_by', 'spt_print_count', 'created_by',
         'cancelled_at', 'cancelled_by', 'cancellation_reason',

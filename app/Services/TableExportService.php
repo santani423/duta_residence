@@ -224,7 +224,7 @@ class TableExportService
                 'Status' => $request->query('status_id') ? (self::BILLING_STATUS[$request->query('status_id')] ?? null) : 'Belum lunas',
             ], $billings->count(), 'tagihan'),
             'columns' => $this->columns([
-                'No.', 'Penghuni', 'Unit', 'Cluster', 'Periode', ['Pokok', 'right'], 'Umur', ['Denda', 'right'], ['Total', 'right'], ['Sisa Tagihan', 'right'], 'Status',
+                'No.', 'Penghuni', 'Unit', 'Cluster', 'Periode', 'Keterangan', ['Pokok', 'right'], 'Umur', ['Denda', 'right'], ['Total', 'right'], ['Sisa Tagihan', 'right'], 'Status',
             ]),
             'rows' => $billings->values()->map(fn (Billing $billing, int $i) => [
                 $i + 1,
@@ -232,6 +232,7 @@ class TableExportService
                 $billing->unit_id,
                 $billing->unit?->cluster?->name ?? '-',
                 $this->period($billing->year, $billing->month),
+                $billing->description ?? '-',
                 $this->money($details[$i]['principal_amount']),
                 $details[$i]['overdue_months'].' bulan',
                 $this->money($details[$i]['penalty_amount']),
@@ -240,7 +241,7 @@ class TableExportService
                 self::BILLING_STATUS[$billing->status_id] ?? $billing->status_id,
             ])->all(),
             'footer' => [[
-                ['text' => 'Total ('.$billings->count().' tagihan)', 'colspan' => 5],
+                ['text' => 'Total ('.$billings->count().' tagihan)', 'colspan' => 6],
                 ['text' => $this->money($details->sum('principal_amount')), 'align' => 'right'],
                 ['text' => ''],
                 ['text' => $this->money($details->sum('penalty_amount')), 'align' => 'right'],
@@ -353,10 +354,11 @@ class TableExportService
                 'Unit '.$unit->id.' - '.($unit->resident?->name ?? '-').' - '.($unit->cluster?->name ?? '').' '.($unit->block ?? '').'/'.($unit->lot_number ?? ''),
                 $billings->count().' tagihan',
             ],
-            'columns' => $this->columns(['Periode', 'Jatuh Tempo', ['Nominal', 'right'], ['Denda', 'right'], ['Tagihan', 'right'], ['Terbayar', 'right'], ['Sisa Tagihan', 'right'], 'Status', 'Skema']),
+            'columns' => $this->columns(['Periode', 'Jatuh Tempo', 'Keterangan', ['Nominal', 'right'], ['Denda', 'right'], ['Tagihan', 'right'], ['Terbayar', 'right'], ['Sisa Tagihan', 'right'], 'Status', 'Skema']),
             'rows' => $billings->values()->map(fn (Billing $billing, int $i) => [
                 $this->period($billing->year, $billing->month),
                 $details[$i]['due_date'] ? date('d-m-Y', strtotime($details[$i]['due_date'])) : '-',
+                $billing->description ?? '-',
                 $this->money($details[$i]['principal_amount']),
                 $this->money($details[$i]['penalty_amount']),
                 $this->money($details[$i]['total_amount']),
@@ -366,7 +368,7 @@ class TableExportService
                 $billing->payment_scheme_id ? 'Skema #'.$billing->payment_scheme_id : '-',
             ])->all(),
             'footer' => [[
-                ['text' => $outstandingOnly ? 'Total sisa tagihan' : 'Total ('.$billings->count().' tagihan)', 'colspan' => 2],
+                ['text' => $outstandingOnly ? 'Total sisa tagihan' : 'Total ('.$billings->count().' tagihan)', 'colspan' => 3],
                 ['text' => $this->money($details->sum('principal_amount')), 'align' => 'right'],
                 ['text' => $this->money($details->sum('penalty_amount')), 'align' => 'right'],
                 ['text' => $this->money($details->sum('total_amount')), 'align' => 'right'],

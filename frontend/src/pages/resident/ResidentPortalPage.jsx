@@ -247,6 +247,7 @@ function ManualProofDrawer({ payment, open, onClose }) {
               Periode {formatPeriod(billing.year, billing.month)} · {billing.billing_type} · Jatuh tempo {formatDate(billing.due_date)}
                             Periode {formatPeriod(billing.year, billing.month)} · {formatBillingType(billing.billing_type)} · Jatuh tempo {formatDate(billing.due_date)}
               <br />Pokok {formatCurrency(billing.principal_amount)} · Denda {formatCurrency(billing.penalty_amount)}
+              {billing.description ? <><br />Keterangan: {billing.description}</> : null}
             </Descriptions.Item>
           ))}
         </Descriptions>
@@ -523,6 +524,7 @@ function InvoiceTable({ query, data, onChange, onPay, payDisabledReason, selecte
           { title: 'Invoice', dataIndex: 'invoice_number', width: 150, fixed: 'left' },
           { title: 'Jenis', dataIndex: 'billing_type', width: 130 },
                     { title: 'Jenis', dataIndex: 'billing_type', render: formatBillingType, width: 150 },
+          { title: 'Keterangan', dataIndex: 'description', width: 220, render: (value) => value || '-' },
           { title: 'Periode', dataIndex: 'period', width: 110 },
           { title: 'Terbit', dataIndex: 'issued_at', render: formatDate, width: 130 },
           { title: 'Jatuh Tempo', dataIndex: 'due_date', render: formatDate, width: 130 },
@@ -938,6 +940,7 @@ function ResidentPaymentDetail() {
                                                 <span>Periode {formatPeriod(billing.year, billing.month)} · {formatBillingType(billing.billing_type)} · Jatuh tempo {formatDate(billing.due_date)}</span>
                         <Button size="small" icon={<EyeOutlined />} onClick={() => navigate(`/resident/invoices/${billing.id}`)}>Detail</Button>
                       </Space>
+                                                {billing.description ? <span>Keterangan: {billing.description}</span> : null}
                       <span>Pokok {formatCurrency(billing.principal_amount)} · Denda {formatCurrency(billing.penalty_amount)} · Total {formatCurrency(billing.total_amount)}</span>
                     </Space>
                   </Descriptions.Item>
