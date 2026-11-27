@@ -598,7 +598,7 @@ curl -X POST https://api.grandduta.com/api/v1/billings/prepare-monthly \
 
 #### `POST /billings/prepare-back`
 
-**Deskripsi:** Generate tagihan untuk periode historis (mundur). Digunakan untuk pelanggan yang belum pernah mendapat tagihan untuk bulan-bulan lampau.  
+**Deskripsi:** Generate Tagihan Maju untuk periode yang belum tertagih. Digunakan untuk pelanggan yang belum pernah mendapat tagihan untuk bulan-bulan lampau.
 **Akses:** root, back_office
 
 **Request Body:**
@@ -608,7 +608,7 @@ curl -X POST https://api.grandduta.com/api/v1/billings/prepare-monthly \
     "year": 2023,
     "month": 3,
     "amount": 320000,
-    "notes": "Tagihan mundur Maret 2023 yang terlewat"
+    "notes": "Tagihan Maju Maret 2023 yang terlewat"
 }
 ```
 
@@ -616,7 +616,7 @@ curl -X POST https://api.grandduta.com/api/v1/billings/prepare-monthly \
 ```json
 {
     "success": true,
-    "message": "Tagihan mundur berhasil dibuat.",
+    "message": "Tagihan Maju berhasil dibuat.",
     "data": {
         "id": 9876,
         "customer_id": "DO001",
@@ -1113,7 +1113,7 @@ GET /payments/receipts?date=2026-06-02
 
 ---
 
-### 18.7 BACK PAYMENT — Pelunasan Mundur
+### 18.7 BACK PAYMENT — Pelunasan Tagihan Maju
 
 ---
 
@@ -1129,7 +1129,7 @@ GET /payments/receipts?date=2026-06-02
     "billing_id": 999,
     "payment_method_id": "C",
     "cashier_name": "Brata Kusuma",
-    "notes": "Pelunasan mundur tagihan Maret 2023"
+    "notes": "Pelunasan Tagihan Maju Maret 2023"
 }
 ```
 
@@ -1142,7 +1142,7 @@ GET /payments/receipts?date=2026-06-02
 ```json
 {
     "success": true,
-    "message": "Pelunasan mundur berhasil diproses.",
+    "message": "Pelunasan Tagihan Maju berhasil diproses.",
     "data": {
         "receipt_number": "GD.2025.06.000124",
         "billing_period": "Maret 2023",

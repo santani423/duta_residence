@@ -16,6 +16,7 @@
     <h2>Rincian Tagihan</h2>
     <table>
         <tr><th>Jenis</th><td>{{ $billing->billing_type }}</td></tr>
+            <tr><th>Jenis</th><td>{{ $billing->billing_type === 'back' ? 'Tagihan Maju' : $billing->billing_type }}</td></tr>
         <tr><th class="right">Subtotal</th><td class="right">Rp {{ number_format($billing->amount, 0, ',', '.') }}</td></tr>
         <tr><th class="right">Diskon</th><td class="right">Rp {{ number_format($billing->discount, 0, ',', '.') }}</td></tr>
         <tr><th class="right">Umur Tunggakan</th><td class="right">{{ $penaltyDetail['overdue_months'] }} bulan</td></tr>

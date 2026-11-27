@@ -140,7 +140,7 @@ class PaymentPrintService
     {
         return [
             'period' => $billing ? sprintf('%04d-%02d', $billing->year, $billing->month) : '-',
-            'type' => $billing?->billing_type,
+            'type' => $billing?->billing_type === 'back' ? 'Tagihan Maju' : $billing?->billing_type,
             'billed' => (float) ($billing?->amount ?? 0),
             'discount' => (float) ($billing?->discount ?? 0),
             'waived' => (float) ($billing?->penalty_waived_amount ?? 0),

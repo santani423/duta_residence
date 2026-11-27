@@ -146,7 +146,7 @@ class BillingController extends Controller
         foreach ($data['periods'] as $index => $period) {
             if ((int) $period['year'] !== $expected->year || (int) $period['month'] !== $expected->month) {
                 throw ValidationException::withMessages([
-                    "periods.{$index}" => ["Periode tagihan mundur harus berurutan dan dimulai dari {$expected->copy()->locale('id')->translatedFormat('F Y')} (bulan setelah tagihan terakhir unit ini)."],
+                    "periods.{$index}" => ["Periode Tagihan Maju harus berurutan dan dimulai dari {$expected->copy()->locale('id')->translatedFormat('F Y')} (bulan setelah tagihan terakhir unit ini)."],
                 ]);
             }
             $expected = $expected->copy()->addMonthNoOverflow();
@@ -156,7 +156,7 @@ class BillingController extends Controller
             fn ($period) => $service->prepareBack($unit, $period['year'], $period['month'], $request->user()->id)
         ));
 
-        return $this->success($billings->values(), 'Tagihan mundur berhasil dibuat.', 201);
+        return $this->success($billings->values(), 'Tagihan Maju berhasil dibuat.', 201);
     }
 
     public function pendingApproval(Request $request)

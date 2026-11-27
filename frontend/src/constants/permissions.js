@@ -182,7 +182,7 @@ export const permissionLabels = {
   'billings.view': 'Lihat tagihan',
   'billings.prepare': 'Generate tagihan',
   'billings.prepare-special': 'Tagihan khusus',
-  'billings.prepare-back': 'Tagihan mundur',
+  'billings.prepare-back': 'Tagihan Maju',
   'billings.approve': 'Approve tagihan',
   'billings.set-discount': 'Atur diskon tagihan',
   'billings.waive-penalty': 'Ajukan keringanan denda',

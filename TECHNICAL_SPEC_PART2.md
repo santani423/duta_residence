@@ -57,7 +57,7 @@
 |-------|------|-----------|
 | Generate tagihan bulanan | root, back_office | Buat tagihan massal semua pelanggan aktif |
 | Generate tagihan khusus | root, back_office | Tagihan per pelanggan dengan nominal khusus |
-| Generate tagihan mundur | root, back_office | Tagihan periode historis |
+| Generate Tagihan Maju | root, back_office | Tagihan periode historis |
 | List tagihan | Semua | Filter: periode, status, klaster |
 | Detail tagihan | Semua | Info tagihan + riwayat |
 | Update tagihan | root, back_office | Update nominal (sebelum approve) |

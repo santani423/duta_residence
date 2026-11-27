@@ -185,7 +185,7 @@ class _BillsSection extends StatefulWidget {
 
   @override
   State<_BillsSection> createState() => _BillsSectionState();
-}
+}``
 
 class _BillsSectionState extends State<_BillsSection> {
   late Future<Map<String, dynamic>> _future;
@@ -343,7 +343,9 @@ class _BillsSectionState extends State<_BillsSection> {
                       const SizedBox(height: AppSpacing.md),
                       InfoRows(
                         items: {
-                          'Jenis': invoice['billing_type'],
+                          'Jenis': invoice['billing_type'] == 'back'
+                              ? 'Tagihan Maju'
+                              : invoice['billing_type'],
                           'Periode': invoice['period'],
                           'Jatuh Tempo': dateOnly(invoice['due_date']),
                           'Subtotal': money(invoice['subtotal']),

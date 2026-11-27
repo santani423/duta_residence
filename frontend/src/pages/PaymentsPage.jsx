@@ -17,7 +17,7 @@ import { api, storageUrl } from '../services/estateApi.js';
 import { useTableState } from '../hooks/useTableState.js';
 import { useDebounce } from '../hooks/useDebounce.js';
 import { usePendingPaymentVerificationCount } from '../hooks/usePendingPaymentVerificationCount.js';
-import { formatCurrency, formatDate, formatDateTime, formatPaymentMethod, formatPeriod } from '../utils/format.js';
+import { formatBillingType, formatCurrency, formatDate, formatDateTime, formatPaymentMethod, formatPeriod } from '../utils/format.js';
 import { getApiErrorMessage, mapValidationErrors } from '../utils/apiError.js';
 import { invalidatePaymentQueries } from '../utils/queryInvalidation.js';
 import { downloadBlob, printPdf } from '../utils/download.js';
@@ -788,6 +788,7 @@ export default function PaymentsPage() {
               </Descriptions.Item>
               <Descriptions.Item label="Jenis Tagihan" span={2}>
                 {[...new Set((detailOpen.billings || []).map((billing) => billing.billing_type))].join(', ') || '-'}
+                              {[...new Set((detailOpen.billings || []).map((billing) => formatBillingType(billing.billing_type)))].join(', ') || '-'}
               </Descriptions.Item>
               <Descriptions.Item label="Metode">{formatPaymentMethod(detailOpen.payment_method)}</Descriptions.Item>
               <Descriptions.Item label="Nominal Tagihan">{formatCurrency(detailOpen.total)}</Descriptions.Item>

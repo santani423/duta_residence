@@ -15,7 +15,7 @@ import { api } from '../services/estateApi.js';
 import { useTableState } from '../hooks/useTableState.js';
 import { useDiscountLimit } from '../hooks/useDiscountLimit.js';
 import { DISCOUNT_TYPE_PERCENTAGE, finalPrice, fromNominalDiscount, maxNominalFromPercent, toNominalDiscount } from '../utils/discount.js';
-import { formatCurrency, formatDateTime, formatPeriod } from '../utils/format.js';
+import { formatBillingType, formatCurrency, formatDateTime, formatPeriod } from '../utils/format.js';
 import { getApiErrorMessage, mapValidationErrors } from '../utils/apiError.js';
 import { downloadBlob } from '../utils/download.js';
 import MoneyInput from '../components/common/MoneyInput.jsx';
@@ -124,7 +124,7 @@ export default function BillingsPage({ mode = 'outstanding' }) {
       })),
     }),
     onSuccess: () => {
-      message.success('Tagihan mundur berhasil dibuat. Nominal IPL diambil otomatis untuk setiap periode.');
+      message.success('Tagihan Maju berhasil dibuat. Nominal IPL diambil otomatis untuk setiap periode.');
       setDrawer(null);
       form.resetFields();
       queryClient.invalidateQueries({ queryKey: ['billings'] });
@@ -189,6 +189,7 @@ export default function BillingsPage({ mode = 'outstanding' }) {
     { title: 'Cluster', dataIndex: ['unit', 'cluster', 'name'], width: 140 },
     { title: 'Periode', render: (_, row) => formatPeriod(row.year, row.month), width: 140 },
     { title: 'Tipe', dataIndex: 'billing_type', width: 100 },
+      { title: 'Tipe', dataIndex: 'billing_type', render: formatBillingType, width: 140 },
     { title: 'Nominal', dataIndex: 'amount', render: formatCurrency, width: 140 },
     { title: 'Diskon', dataIndex: 'discount', render: formatCurrency, width: 120 },
     { title: 'Umur Tunggakan', render: (_, row) => `${row.penalty_detail?.overdue_months ?? 0} bulan`, width: 130 },
@@ -268,7 +269,7 @@ export default function BillingsPage({ mode = 'outstanding' }) {
               <>
                 <Can permission="billings.prepare"><Button icon={<PlusOutlined />} onClick={() => setDrawer('monthly')}>Generate Bulanan</Button></Can>
                 <Can permission="billings.prepare-special"><Button onClick={() => setDrawer('special')}>Tagihan Khusus</Button></Can>
-                <Can permission="billings.prepare-back"><Button onClick={() => setDrawer('back')}>Tagihan Mundur</Button></Can>
+                <Can permission="billings.prepare-back"><Button onClick={() => setDrawer('back')}>Tagihan Maju</Button></Can>
               </>
             )}
             <Can permission="documents.generate">
@@ -341,7 +342,7 @@ export default function BillingsPage({ mode = 'outstanding' }) {
         </Form>
       </Drawer>
 
-      <Drawer title={drawer === 'special' ? 'Tagihan Khusus' : 'Tagihan Mundur'} open={drawer === 'special' || drawer === 'back'} onClose={() => setDrawer(null)} width={620} extra={<Button type="primary" onClick={() => form.submit()} loading={special.isPending || back.isPending}>Simpan</Button>} destroyOnHidden>
+    <Drawer title={drawer === 'special' ? 'Tagihan Khusus' : 'Tagihan Maju'} open={drawer === 'special' || drawer === 'back'} onClose={() => setDrawer(null)} width={620} extra={<Button type="primary" onClick={() => form.submit()} loading={special.isPending || back.isPending}>Simpan</Button>} destroyOnHidden>
         {drawer === 'special' ? (
           <Form form={form} layout="vertical" onFinish={special.mutate}>
             <Form.Item label="Unit" name="unit_id" rules={[{ required: true, message: 'Pilih unit' }]}>

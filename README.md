@@ -8,6 +8,7 @@ Duta Indah Residences adalah aplikasi estate/property management berbasis Larave
 - RBAC menggunakan Spatie Permission untuk role `root`, `back_office`, `loket`, dan `cs`.
 - Master data klaster dan pelanggan.
 - Billing bulanan, billing khusus, billing mundur, approval single dan batch.
+- Billing bulanan, billing khusus, Tagihan Maju, approval single dan batch.
 - Pembayaran loket, payment gateway abstraction, pembayaran manual, webhook Xendit/Midtrans yang diverifikasi dan idempotent.
 - Cicilan, reversal, piutang, dashboard, laporan, dan PDF SPT/SPK/rekap.
 - Audit log global hanya untuk `root`.

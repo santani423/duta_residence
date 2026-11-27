@@ -660,6 +660,7 @@
 <text x="1880" y="1254" fill="#0f172a" font-size="24" font-weight="700" font-family="Inter, Arial, sans-serif" text-anchor="start">Tagihan</text>
 <text x="1880" y="1278" fill="#64748b" font-size="13" font-weight="400" font-family="Inter, Arial, sans-serif" text-anchor="start">
 <tspan x="1880" dy="0">Generate, approve, dan monitor tagihan bulanan, khusus, dan mundur.</tspan>
+<tspan x="1880" dy="0">Generate, approve, dan monitor tagihan bulanan, khusus, dan Tagihan Maju.</tspan>
 </text>
 <rect x="2720" y="1238" width="88" height="32" rx="6" fill="#ffffff" stroke="#d9e0ea" stroke-width="1"/>
 <text x="2764" y="1259" fill="#0f172a" font-size="12" font-weight="700" font-family="Inter, Arial, sans-serif" text-anchor="middle">Refresh</text>
@@ -781,6 +782,7 @@
 <text x="1950" y="1977" fill="#ffffff" font-size="12" font-weight="700" font-family="Inter, Arial, sans-serif" text-anchor="middle">Generate</text>
 <rect x="2380" y="1834" width="530" height="230" rx="8" fill="#ffffff" stroke="#d9e0ea" stroke-width="1" filter="url(#shadow)"/>
 <text x="2398" y="1864" fill="#0f172a" font-size="15" font-weight="700" font-family="Inter, Arial, sans-serif" text-anchor="start">Drawer Tagihan Khusus / Mundur</text>
+<text x="2398" y="1864" fill="#0f172a" font-size="15" font-weight="700" font-family="Inter, Arial, sans-serif" text-anchor="start">Drawer Tagihan Khusus / Tagihan Maju</text>
 <rect x="2402" y="1890" width="150" height="36" rx="6" fill="#ffffff" stroke="#d9e0ea" stroke-width="1"/>
 <text x="2402" y="1882" fill="#64748b" font-size="11" font-weight="400" font-family="Inter, Arial, sans-serif" text-anchor="start">ID Pelanggan</text>
 <text x="2414" y="1913" fill="#0f172a" font-size="12" font-weight="400" font-family="Inter, Arial, sans-serif" text-anchor="start">AL001</text>

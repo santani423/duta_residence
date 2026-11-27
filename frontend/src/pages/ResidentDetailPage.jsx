@@ -54,7 +54,7 @@ import { EmptyData, ErrorState, LoadingState } from '../components/common/ApiSta
 import ResidentForm from '../components/forms/ResidentForm.jsx';
 import { api, storageUrl } from '../services/estateApi.js';
 import { useTableState } from '../hooks/useTableState.js';
-import { compactText, formatCurrency, formatDate, formatDateTime, formatPeriod } from '../utils/format.js';
+import { compactText, formatBillingType, formatCurrency, formatDate, formatDateTime, formatPeriod } from '../utils/format.js';
 import { getApiErrorMessage, mapValidationErrors } from '../utils/apiError.js';
 import { downloadBlob } from '../utils/download.js';
 import PaymentPrintMenu from '../components/common/PaymentPrintMenu.jsx';
@@ -325,6 +325,7 @@ function BillingsTab({ residentId, unitId, units }) {
         <InputNumber placeholder="Tahun" value={table.filters.year} onChange={(value) => table.setFilters({ ...table.filters, year: value })} className="filter-input" />
         <Select allowClear placeholder="Bulan" value={table.filters.month} onChange={(value) => table.setFilters({ ...table.filters, month: value })} className="filter-input" options={Array.from({ length: 12 }, (_, index) => ({ value: index + 1, label: dayjs().month(index).format('MMMM') }))} />
         <Select allowClear placeholder="Jenis Tagihan" value={table.filters.billing_type} onChange={(value) => table.setFilters({ ...table.filters, billing_type: value })} className="filter-input" options={[{ value: 'regular', label: 'Reguler' }, { value: 'special', label: 'Khusus' }, { value: 'back', label: 'Mundur' }]} />
+          <Select allowClear placeholder="Jenis Tagihan" value={table.filters.billing_type} onChange={(value) => table.setFilters({ ...table.filters, billing_type: value })} className="filter-input" options={[{ value: 'regular', label: 'Reguler' }, { value: 'special', label: 'Khusus' }, { value: 'back', label: 'Tagihan Maju' }]} />
         <Select allowClear placeholder="Status" value={table.filters.status_id} onChange={(value) => table.setFilters({ ...table.filters, status_id: value })} className="filter-input" options={[{ value: '01', label: 'Belum Bayar' }, { value: '02', label: 'Lunas' }, { value: '03', label: 'Sebagian' }, { value: '04', label: 'Dibatalkan' }]} />
       </FilterBar>
       <Card>
@@ -336,6 +337,7 @@ function BillingsTab({ residentId, unitId, units }) {
             { title: 'Invoice', render: (_, row) => `BIL-${row.id}`, width: 110, fixed: 'left' },
             { title: 'Unit', dataIndex: 'unit_id', width: 90 },
             { title: 'Jenis', dataIndex: 'billing_type', width: 100 },
+                        { title: 'Jenis', dataIndex: 'billing_type', render: formatBillingType, width: 140 },
             { title: 'Periode', render: (_, row) => formatPeriod(row.year, row.month), width: 130 },
             { title: 'Nominal', dataIndex: 'amount', render: formatCurrency, width: 130 },
             { title: 'Diskon', dataIndex: 'discount', render: formatCurrency, width: 120 },

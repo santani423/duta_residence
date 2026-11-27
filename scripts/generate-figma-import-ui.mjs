@@ -351,6 +351,7 @@ function adminBillings(x, y) {
   const cx = x + 280;
   const cy = y + 100;
   pageHeader(cx, cy, 'Tagihan', 'Generate, approve, dan monitor tagihan bulanan, khusus, dan mundur.', 'Generate');
+    pageHeader(cx, cy, 'Tagihan', 'Generate, approve, dan monitor tagihan bulanan, khusus, dan Tagihan Maju.', 'Generate');
   ['Menunggu Approval', 'Disetujui', 'Ditolak'].forEach((tab, i) => chip(cx + i * 150, cy + 92, tab, i === 0 ? C.brand : C.muted, 136));
   filterBar(cx, cy + 134, ['Cari invoice', 'Periode', 'Status'], 'Tagihan Khusus');
   card(cx, cy + 232, 1030, 350, { title: 'Daftar Tagihan', shadow: true });
@@ -366,6 +367,7 @@ function adminBillings(x, y) {
   input(cx + 22, cy + 670, '2026-06', { label: 'Periode', w: 220 });
   button(cx + 22, cy + 736, 'Generate', { type: 'primary' });
   card(cx + 500, cy + 614, 530, 230, { title: 'Drawer Tagihan Khusus / Mundur', shadow: true });
+    card(cx + 500, cy + 614, 530, 230, { title: 'Drawer Tagihan Khusus / Tagihan Maju', shadow: true });
   input(cx + 522, cy + 670, 'AL001', { label: 'ID Pelanggan', w: 150 });
   input(cx + 690, cy + 670, '2026-06', { label: 'Periode', w: 150 });
   input(cx + 858, cy + 670, '480000', { label: 'Nominal', w: 150 });

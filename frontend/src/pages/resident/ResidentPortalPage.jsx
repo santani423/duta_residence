@@ -1,3 +1,4 @@
+import { formatBillingType } from '../../utils/format.js';
 import {
   Alert,
   Button,
@@ -244,6 +245,7 @@ function ManualProofDrawer({ payment, open, onClose }) {
           {asList(payment.billings).map((billing) => (
             <Descriptions.Item key={billing.id} label={billing.invoice_number}>
               Periode {formatPeriod(billing.year, billing.month)} · {billing.billing_type} · Jatuh tempo {formatDate(billing.due_date)}
+                            Periode {formatPeriod(billing.year, billing.month)} · {formatBillingType(billing.billing_type)} · Jatuh tempo {formatDate(billing.due_date)}
               <br />Pokok {formatCurrency(billing.principal_amount)} · Denda {formatCurrency(billing.penalty_amount)}
             </Descriptions.Item>
           ))}
@@ -520,6 +522,7 @@ function InvoiceTable({ query, data, onChange, onPay, payDisabledReason, selecte
         columns={[
           { title: 'Invoice', dataIndex: 'invoice_number', width: 150, fixed: 'left' },
           { title: 'Jenis', dataIndex: 'billing_type', width: 130 },
+                    { title: 'Jenis', dataIndex: 'billing_type', render: formatBillingType, width: 150 },
           { title: 'Periode', dataIndex: 'period', width: 110 },
           { title: 'Terbit', dataIndex: 'issued_at', render: formatDate, width: 130 },
           { title: 'Jatuh Tempo', dataIndex: 'due_date', render: formatDate, width: 130 },
@@ -932,6 +935,7 @@ function ResidentPaymentDetail() {
                     <Space direction="vertical" size={2} style={{ width: '100%' }}>
                       <Space wrap style={{ justifyContent: 'space-between', width: '100%' }}>
                         <span>Periode {formatPeriod(billing.year, billing.month)} · {billing.billing_type} · Jatuh tempo {formatDate(billing.due_date)}</span>
+                                                <span>Periode {formatPeriod(billing.year, billing.month)} · {formatBillingType(billing.billing_type)} · Jatuh tempo {formatDate(billing.due_date)}</span>
                         <Button size="small" icon={<EyeOutlined />} onClick={() => navigate(`/resident/invoices/${billing.id}`)}>Detail</Button>
                       </Space>
                       <span>Pokok {formatCurrency(billing.principal_amount)} · Denda {formatCurrency(billing.penalty_amount)} · Total {formatCurrency(billing.total_amount)}</span>

@@ -98,13 +98,13 @@ Sistem baru berperan sebagai **backend API** yang dapat dikonsumsi oleh berbagai
 | BR-02 | Sistem harus mengelola 14 klaster dengan tarif masing-masing | Tinggi |
 | BR-03 | Sistem harus mampu generate tagihan bulanan massal untuk semua pelanggan aktif | Tinggi |
 | BR-04 | Sistem harus mendukung tagihan khusus (nominal di luar tarif klaster) | Tinggi |
-| BR-05 | Sistem harus mendukung penerbitan tagihan mundur (periode historis) | Tinggi |
+| BR-05 | Sistem harus mendukung penerbitan Tagihan Maju (periode historis) | Tinggi |
 | BR-06 | Tagihan harus melalui flow approval sebelum bisa dibayar | Tinggi |
 | BR-07 | Sistem harus memproses pembayaran di loket (single/multi tagihan) | Tinggi |
 | BR-08 | Sistem harus menghitung denda 3% jika pembayaran setelah tanggal 20 | Tinggi |
 | BR-09 | Nomor kuitansi harus unik dan terformat: GD.YYYY.MM.NNNNNN | Tinggi |
 | BR-10 | Sistem harus mendukung cicilan (pembayaran parsial) | Tinggi |
-| BR-11 | Sistem harus mendukung pelunasan tagihan mundur | Menengah |
+| BR-11 | Sistem harus mendukung pelunasan Tagihan Maju | Menengah |
 | BR-12 | Pembatalan transaksi harus melalui flow multi-level approval | Tinggi |
 | BR-13 | Sistem harus menghasilkan laporan keuangan (bulanan, harian, rekonsiliasi) | Tinggi |
 | BR-14 | Sistem harus menghasilkan dokumen PDF (SPT, SPK, rekap) | Tinggi |

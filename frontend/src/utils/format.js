@@ -25,6 +25,10 @@ export function formatPeriod(year, month) {
   return dayjs(`${year}-${String(month).padStart(2, '0')}-01`).format('MMMM YYYY');
 }
 
+export function formatBillingType(value) {
+  return value === 'back' ? 'Tagihan Maju' : value;
+}
+
 export function compactText(value, fallback = '-') {
   if (value === null || value === undefined || value === '') return fallback;
   return value;

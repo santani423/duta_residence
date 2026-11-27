@@ -146,7 +146,7 @@ private function kwitansi(Request $request, array $data, string $filename)
                     $billing->unit_id,
                     $billing->unit->cluster->name ?? '-',
                     sprintf('%04d-%02d', $billing->year, $billing->month),
-                    $billing->billing_type,
+                    $billing->billing_type === 'back' ? 'Tagihan Maju' : $billing->billing_type,
                     (float) $billing->amount,
                     (float) $billing->discount,
                     $detail['overdue_months'],

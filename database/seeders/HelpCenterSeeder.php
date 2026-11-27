@@ -197,8 +197,8 @@ class HelpCenterSeeder extends Seeder
                 'module' => 'billings', 'slug' => 'proses-tagihan',
                 'roles' => ['root', 'super_admin', 'admin_estate', 'back_office', 'finance'],
                 'title' => 'Proses Tagihan',
-                'summary' => 'Cara membuat tagihan bulanan, khusus, mundur, dan approval-nya.',
-                'content' => 'Menu Tagihan digunakan untuk men-generate iuran bulanan seluruh unit, membuat tagihan khusus per unit, atau tagihan mundur (back billing). Tagihan yang sudah dibuat perlu di-approve sebelum bisa dibayar oleh penghuni.',
+                'summary' => 'Cara membuat tagihan bulanan, khusus, Tagihan Maju, dan approval-nya.',
+                'content' => 'Menu Tagihan digunakan untuk men-generate iuran bulanan seluruh unit, membuat tagihan khusus per unit, atau menyiapkan Tagihan Maju untuk periode yang belum tertagih. Tagihan yang sudah dibuat perlu di-approve sebelum bisa dibayar oleh penghuni.',
                 'steps' => [
                     ['title' => 'Generate tagihan bulanan', 'description' => 'Pilih periode, lalu jalankan proses generate — sistem membuat tagihan untuk seluruh unit aktif sesuai tarif cluster masing-masing.'],
                     ['title' => 'Buat tagihan khusus', 'description' => 'Tersedia juga dari halaman Detail Penghuni, untuk kebutuhan di luar iuran rutin (denda, biaya tambahan, dsb.).'],
