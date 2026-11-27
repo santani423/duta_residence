@@ -1,7 +1,7 @@
 import { Button, Card, Descriptions, Drawer, Dropdown, Form, Input, Modal, Segmented, Select, Space, Tabs, Tag, message } from 'antd';
 import { CreditCardOutlined, DeleteOutlined, EditOutlined, EyeOutlined, FileTextOutlined, HistoryOutlined, MoreOutlined, PlusOutlined, SwapOutlined, UserAddOutlined, UserOutlined } from '@ant-design/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import PageHeader from '../components/common/PageHeader.jsx';
 import ExportPdfButton from '../components/common/ExportPdfButton.jsx';
@@ -29,6 +29,8 @@ export default function UnitsPage() {
   const [assignForm] = Form.useForm();
   // 'new' = buat penghuni baru, 'existing' = pilih penghuni yang datanya sudah ada (hanya dari aksi unit)
   const [residentMode, setResidentMode] = useState('new');
+  const [residentLookupSearch, setResidentLookupSearch] = useState('');
+  const [residentLookupDebounced, setResidentLookupDebounced] = useState('');
   const queryClient = useQueryClient();
   const { can } = useAuth();
   const siteName = useSiteIdentity();
@@ -36,8 +38,8 @@ export default function UnitsPage() {
   const units = useQuery({ queryKey: ['units', table.params], queryFn: () => api.units.list(table.params) });
   const clusters = useQuery({ queryKey: ['clusters'], queryFn: () => api.clusters.list() });
   const residents = useQuery({
-    queryKey: ['residents-lookup-active'],
-    queryFn: () => api.residents.list({ is_active: true, per_page: 1000 }),
+    queryKey: ['residents-lookup-active', residentLookupDebounced],
+    queryFn: () => api.residents.list({ is_active: true, search: residentLookupDebounced || undefined, per_page: 100 }),
   });
   const vaFormatQuery = useQuery({ queryKey: ['units-va-format'], queryFn: api.units.vaFormat });
   const vaFormat = vaFormatQuery.data?.data;
@@ -144,6 +146,8 @@ export default function UnitsPage() {
     residentForm.resetFields();
     assignForm.resetFields();
     setResidentMode('new');
+    setResidentLookupSearch('');
+    setResidentLookupDebounced('');
     if (record) residentForm.setFieldsValue({ unit_id: record.id, va_suffix: vaSuffixFromNumber(record.va_number, vaFormat?.prefix) });
     setDrawer({ type: 'add-resident', record });
   }
@@ -151,6 +155,11 @@ export default function UnitsPage() {
   const existingMode = residentMode === 'existing' && Boolean(drawer.record);
   const residentOptions = (residents.data?.data || []).map((item) => ({ value: item.id, label: item.name }));
   const detailData = detail.data?.data;
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setResidentLookupDebounced(residentLookupSearch.trim()), 300);
+    return () => window.clearTimeout(timer);
+  }, [residentLookupSearch]);
 
   return (
     <section>
@@ -365,6 +374,10 @@ export default function UnitsPage() {
                 placeholder="Cari nama penghuni"
                 loading={residents.isFetching}
                 options={(residents.data?.data || []).map((item) => ({ value: item.id, label: [item.id, item.name, item.phone].filter(Boolean).join(' - ') }))}
+                onSearch={setResidentLookupSearch}
+                filterOption={false}
+                allowClear
+                notFoundContent={residents.isFetching ? 'Memuat...' : residentLookupDebounced ? 'Penghuni tidak ditemukan' : 'Belum ada data penghuni aktif'}
               />
             </Form.Item>
             <VaSuffixInput
