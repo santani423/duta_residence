@@ -38,6 +38,7 @@ export default function BillingsPage({ mode = 'outstanding' }) {
   const [exporting, setExporting] = useState(null);
   const [payTarget, setPayTarget] = useState(null);
   const [specialBillingEdit, setSpecialBillingEdit] = useState(null);
+  const [refreshing, setRefreshing] = useState(false);
   const [form] = Form.useForm();
   const [approveForm] = Form.useForm();
   const [discountForm] = Form.useForm();
@@ -87,6 +88,20 @@ export default function BillingsPage({ mode = 'outstanding' }) {
     Object.entries(summarySource).filter(([key]) => !['page', 'per_page', 'status_id', 'approval_status'].includes(key)),
   );
   const summary = useQuery({ queryKey: ['billings', 'summary', mode, summaryParams], queryFn: () => api.billings.summary(summaryParams), enabled: !isHistory });
+  async function refreshBillings() {
+    if (refreshing) return;
+
+    setRefreshing(true);
+    try {
+      await Promise.all([
+        billings.refetch(),
+        ...(isHistory ? [] : [summary.refetch()]),
+        ...(!isHistory ? [queryClient.refetchQueries({ queryKey: ['billings', 'pending-approval-count'], type: 'active' })] : []),
+      ]);
+    } finally {
+      setRefreshing(false);
+    }
+  }
   // Bila daftar hanya berisi satu unit (mis. difilter per unit), petugas bisa memilih beberapa tagihan lalu langsung membayarnya.
   const rows = billings.data?.data || [];
   const listUnitIds = [...new Set(rows.map((row) => row.unit_id))];
@@ -328,11 +343,8 @@ export default function BillingsPage({ mode = 'outstanding' }) {
           ? `Seluruh riwayat tagihan (belum bayar, sebagian, lunas) dari semua tahun${filterUnitId ? ` untuk unit ${filterUnitId}` : ''}.`
           : `Seluruh tagihan yang belum lunas dari semua tahun${filterUnitId ? ` untuk unit ${filterUnitId}` : ''}. Generate, filter, dan approval tagihan estate.`}
         breadcrumbs={[{ label: isHistory ? 'Riwayat Tagihan' : 'Tagihan' }]}
-        onRefresh={() => {
-          billings.refetch();
-          if (!isHistory) summary.refetch();
-        }}
-        loading={billings.isFetching}
+        onRefresh={refreshBillings}
+        loading={refreshing || billings.isFetching || (!isHistory && summary.isFetching)}
         extra={
           <Space wrap>
             {isHistory ? null : (
@@ -571,6 +583,23 @@ function PendingApprovalAlert({ onShowPending }) {
     queryFn: () => api.billings.pendingApproval({ per_page: 1 }),
   });
   const count = pendingApproval.data?.meta?.total ?? 0;
+
+  if (pendingApproval.isError) {
+    return (
+      <Alert
+        type="error"
+        showIcon
+        className="section-row"
+        message="Jumlah tagihan yang perlu approval gagal dimuat"
+        description={getApiErrorMessage(pendingApproval.error, 'Silakan coba muat ulang data approval.')}
+        action={<Button size="small" onClick={() => pendingApproval.refetch()} loading={pendingApproval.isFetching}>Coba lagi</Button>}
+      />
+    );
+  }
+
+  if (pendingApproval.isPending || pendingApproval.isFetching) {
+    return <Alert type="info" showIcon className="section-row" message="Memuat jumlah tagihan yang perlu approval..." />;
+  }
 
   if (!count) return null;
 
