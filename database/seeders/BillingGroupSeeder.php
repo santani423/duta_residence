@@ -30,20 +30,23 @@ class BillingGroupSeeder extends Seeder
         $allIds = collect($groups)->flatMap(fn (array $group) => $group['unit_ids'])->values();
         $foundIds = Unit::withTrashed()->whereIn('id', $allIds->all())->pluck('id')->map(fn ($id) => (string) $id);
         $missingIds = $allIds->diff($foundIds)->values();
+        $foundLookup = array_fill_keys($foundIds->all(), true);
+        $availableGroups = collect($groups)->map(fn (array $group) => [
+            'unit_ids' => array_values(array_filter($group['unit_ids'], fn (string $unitId) => isset($foundLookup[$unitId]))),
+        ])->all();
 
         if ($missingIds->isNotEmpty()) {
-            $this->command?->error('Seeder dibatalkan: '.$missingIds->count().' ID sumber tidak ditemukan pada primary key units.id: '.$missingIds->implode(', '));
-            throw new RuntimeException('Billing Group Seeder dibatalkan karena ada unit sumber yang tidak ditemukan. Tidak ada data yang ditulis.');
+            $this->command?->warn('Laporan: '.$missingIds->count().' ID sumber tidak ditemukan pada primary key units.id; ID tersebut dilewati: '.$missingIds->implode(', '));
         }
 
         $effectiveFrom = Carbon::now()->addMonthNoOverflow()->startOfMonth()->toDateString();
         $this->command?->info("Memvalidasi dan menyiapkan membership efektif mulai {$effectiveFrom}.");
 
-        DB::transaction(function () use ($groups, $allIds, $effectiveFrom): void {
-            Unit::withTrashed()->whereIn('id', $allIds->all())->orderBy('id')->lockForUpdate()->get(['id']);
+        DB::transaction(function () use ($availableGroups, $foundIds, $effectiveFrom): void {
+            Unit::withTrashed()->whereIn('id', $foundIds->all())->orderBy('id')->lockForUpdate()->get(['id']);
             $groupModels = [];
 
-            foreach ($groups as $code => $data) {
+            foreach ($availableGroups as $code => $data) {
                 $group = BillingGroup::withTrashed()->where('code', $code)->first();
                 if (! $group) {
                     $group = new BillingGroup(['code' => $code]);
@@ -60,9 +63,9 @@ class BillingGroupSeeder extends Seeder
                 $groupModels[$code] = $group;
             }
 
-            $this->assertNoConflictingMemberships($groups, $groupModels, $effectiveFrom);
+            $this->assertNoConflictingMemberships($availableGroups, $groupModels, $effectiveFrom);
 
-            foreach ($groups as $code => $data) {
+            foreach ($availableGroups as $code => $data) {
                 $group = $groupModels[$code];
                 $history = BillingGroupRateHistory::query()
                     ->where('billing_group_id', $group->id)
@@ -134,14 +137,21 @@ class BillingGroupSeeder extends Seeder
                 }
             }
 
-            $this->validatePersistedGroups($groups, $groupModels, $effectiveFrom);
+            $this->validatePersistedGroups($availableGroups, $groupModels, $effectiveFrom);
         });
 
         $this->command?->info('Billing Group berhasil disinkronkan dari dokumen sumber.');
         foreach (self::GROUPS as $code => $definition) {
-            $this->command?->line(sprintf('%s | Rp%s | %d unit', $code, number_format($definition['monthly_fee'], 0, ',', '.'), $definition['expected_count']));
+            $this->command?->line(sprintf(
+                '%s | Rp%s | %d/%d unit dipetakan%s',
+                $code,
+                number_format($definition['monthly_fee'], 0, ',', '.'),
+                count($availableGroups[$code]['unit_ids']),
+                $definition['expected_count'],
+                count($availableGroups[$code]['unit_ids']) === $definition['expected_count'] ? '' : ' (sebagian ID tidak ditemukan)',
+            ));
         }
-        $this->command?->info('Total: '.$allIds->count().' unit unik; ID tidak ditemukan: 0; ID duplikat: 0.');
+        $this->command?->info('Total dipetakan: '.$foundIds->count().'/'.$allIds->count().' unit unik; ID tidak ditemukan: '.$missingIds->count().'; ID duplikat: 0.');
     }
 
     /** @return array<string, array{unit_ids: array<int, string>}> */

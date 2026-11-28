@@ -9,7 +9,6 @@ use App\Models\Unit;
 use Database\Seeders\BillingGroupSeeder;
 use Database\Seeders\EstateSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use RuntimeException;
 use Tests\TestCase;
 
 class BillingGroupSeederTest extends TestCase
@@ -33,16 +32,27 @@ class BillingGroupSeederTest extends TestCase
         $this->assertContains('00130', $groups['BG-350']['unit_ids']);
     }
 
-    public function test_seed_aborts_without_partial_groups_when_source_unit_ids_are_missing(): void
+    public function test_seed_reports_missing_ids_and_continues_with_available_units(): void
     {
-        try {
-            app(BillingGroupSeeder::class)->run();
-            $this->fail('Expected missing source unit IDs to abort the seeder.');
-        } catch (RuntimeException $exception) {
-            $this->assertStringContainsString('unit sumber yang tidak ditemukan', $exception->getMessage());
-        }
+        $this->seed(EstateSeeder::class);
+        $groups = app(BillingGroupSeeder::class)->readSourceGroups(base_path('docs/pengelompokan_unit_berdasarkan_nominal_ipkl.md'));
+        $validUnitId = $groups['BG-200']['unit_ids'][0];
+        $clusterId = Cluster::query()->value('id');
+        $unit = Unit::factory()->create([
+            'id' => $validUnitId,
+            'cluster_id' => $clusterId,
+        ]);
 
-        $this->assertSame(0, BillingGroup::query()->count());
+        $this->artisan('db:seed', ['--class' => BillingGroupSeeder::class])
+            ->expectsOutputToContain('ID sumber tidak ditemukan')
+            ->assertExitCode(0);
+
+        $this->assertSame(5, BillingGroup::query()->count());
+        $this->assertSame(1, BillingGroupUnit::query()->count());
+        $membership = BillingGroupUnit::query()->with('billingGroup')->firstOrFail();
+        $this->assertSame($validUnitId, $membership->unit_id);
+        $this->assertSame('BG-200', $membership->billingGroup->code);
+        $this->assertSame($clusterId, $unit->fresh()->cluster_id);
     }
 
     public function test_seed_maps_all_units_idempotently_without_changing_cluster_relations(): void
