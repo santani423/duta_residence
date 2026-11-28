@@ -11,6 +11,7 @@ use App\Models\PaymentGatewaySetting;
 use App\Models\PropertyType;
 use App\Models\Unit;
 use App\Services\AuditService;
+use App\Services\BillingRateResolver;
 use App\Services\ClusterCodeService;
 use App\Services\CollectorAssignmentService;
 use App\Services\DiscountService;
@@ -145,13 +146,14 @@ class UnitController extends Controller
         return $this->success($unit->load(['cluster', 'status', 'resident']), 'Unit berhasil dibuat.', 201);
     }
 
-    public function show(Request $request, Unit $unit, PenaltyService $penaltyService, CollectorAssignmentService $assignmentService)
+    public function show(Request $request, Unit $unit, PenaltyService $penaltyService, CollectorAssignmentService $assignmentService, BillingRateResolver $billingRateResolver)
     {
         if ($request->user()->hasRole('collector')) {
             $assignmentService->assertUnitAssigned($request->user(), $unit->id);
         }
 
         $unit->load(['cluster', 'propertyType', 'occupancy', 'status', 'resident', 'discountRule', 'billings.status', 'users.roles']);
+        $unit->setAttribute('billing_rate', $billingRateResolver->resolve($unit, now()->startOfMonth()));
         $unit->setRelation('billings', $unit->billings->map(fn (Billing $billing) => [
             ...$billing->toArray(),
             'penalty_detail' => $penaltyService->calculateInvoiceTotal($billing->setRelation('unit', $unit)),

@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\BackPaymentController;
 use App\Http\Controllers\Api\V1\BalanceController;
 use App\Http\Controllers\Api\V1\BillingController;
+use App\Http\Controllers\Api\V1\BillingGroupController;
 use App\Http\Controllers\Api\V1\BroadcastController;
 use App\Http\Controllers\Api\V1\ClusterController;
 use App\Http\Controllers\Api\V1\ClusterMapComponentTypeController;
@@ -107,6 +108,21 @@ Route::middleware(['auth:sanctum', 'single-session', 'audit', 'active-user'])->g
     Route::post('auth/logout', [AuthController::class, 'logout']);
     Route::get('auth/me', [AuthController::class, 'me']);
     Route::post('auth/change-password', [AuthController::class, 'changePassword']);
+
+    Route::get('billing-groups/available-units', [BillingGroupController::class, 'availableUnits'])->middleware('permission:billing-groups.view|billing-groups.manage-members');
+    Route::get('billing-groups/summary', [BillingGroupController::class, 'summary'])->middleware('permission:billing-groups.view');
+    Route::get('billing-groups', [BillingGroupController::class, 'index'])->middleware('permission:billing-groups.view');
+    Route::post('billing-groups', [BillingGroupController::class, 'store'])->middleware('permission:billing-groups.create');
+    Route::get('billing-groups/{billingGroup}', [BillingGroupController::class, 'show'])->middleware('permission:billing-groups.view');
+    Route::put('billing-groups/{billingGroup}', [BillingGroupController::class, 'update'])->middleware('permission:billing-groups.update');
+    Route::delete('billing-groups/{billingGroup}', [BillingGroupController::class, 'destroy'])->middleware('permission:billing-groups.delete');
+    Route::get('billing-groups/{billingGroup}/units', [BillingGroupController::class, 'members'])->middleware('permission:billing-groups.view');
+    Route::post('billing-groups/{billingGroup}/units', [BillingGroupController::class, 'assignUnits'])->middleware('permission:billing-groups.manage-members');
+    Route::delete('billing-groups/{billingGroup}/units/{unitId}', [BillingGroupController::class, 'removeUnit'])->middleware('permission:billing-groups.manage-members');
+    Route::post('billing-groups/{billingGroup}/transfer-units', [BillingGroupController::class, 'transferUnits'])->middleware('permission:billing-groups.manage-members');
+    Route::put('billing-groups/{billingGroup}/rate', [BillingGroupController::class, 'changeRate'])->middleware('permission:billing-groups.change-rate');
+    Route::get('billing-groups/{billingGroup}/rate-histories', [BillingGroupController::class, 'rateHistories'])->middleware('permission:billing-groups.view-history');
+    Route::get('billing-groups/{billingGroup}/activities', [BillingGroupController::class, 'activities'])->middleware('permission:billing-groups.view-history');
 
     Route::get('clusters', [ClusterController::class, 'index'])->middleware('permission:clusters.view');
     Route::post('clusters', [ClusterController::class, 'store'])->middleware('permission:clusters.create');

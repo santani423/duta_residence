@@ -14,6 +14,7 @@ class BillingService
     public function __construct(
         private readonly ClusterRateScheduleService $rateScheduleService,
         private readonly DiscountService $discountService,
+        private readonly BillingRateResolver $billingRateResolver,
     ) {}
 
     public function prepareMonthly(int $year, int $month, int $userId): Collection
@@ -24,9 +25,7 @@ class BillingService
                 ->where('status_id', 'AK')
                 ->get();
 
-            // Bulk-resolve existing billings and cluster rates up front (2 queries) instead of
-            // one rate lookup + one existence check per unit - avoids an N+1 query storm that
-            // times out once the DB is not co-located with the app (e.g. a remote host).
+            // Resolve existing periods and effective rates in batches to avoid per-unit queries.
             $existingBillings = Billing::query()
                 ->whereIn('unit_id', $units->pluck('id'))
                 ->where('year', $year)
@@ -35,14 +34,15 @@ class BillingService
                 ->get()
                 ->keyBy('unit_id');
 
-            $rates = $this->rateScheduleService->ratesForClusters($units->pluck('cluster')->unique('id'), $year, $month);
+            $rates = $this->billingRateResolver->resolveMany($units, Carbon::create($year, $month, 1));
 
             return $units->map(function (Unit $unit) use ($existingBillings, $rates, $year, $month, $userId) {
                 if ($existing = $existingBillings->get($unit->id)) {
                     return $existing;
                 }
 
-                $rate = $rates[$unit->cluster_id];
+                $resolved = $rates[$unit->id];
+                $rate = $resolved['applied_fee'];
                 $discount = $this->discountService->calculateForNewBilling($unit, $rate);
 
                 return Billing::query()->create([
@@ -50,6 +50,11 @@ class BillingService
                     'year' => $year,
                     'month' => $month,
                     'amount' => $rate,
+                    'billing_group_id' => $resolved['billing_group_id'],
+                    'rate_source' => $resolved['rate_source'],
+                    'base_fee' => $resolved['cluster_fee'],
+                    'applied_fee' => $rate,
+                    'rate_snapshot' => $resolved['rate_snapshot'],
                     'discount' => $discount['amount'],
                     'discount_rule_id' => $discount['rule']?->id,
                     'status_id' => '01',
@@ -135,14 +140,19 @@ class BillingService
 
     public function prepareBack(Unit $unit, int $year, int $month, int $userId): Billing
     {
-        $resolved = $this->rateScheduleService->resolveRateForBackdatedPeriod($unit->cluster, $year, $month);
-        $discount = $this->discountService->calculateForNewBilling($unit, $resolved['rate']);
+        $resolved = $this->billingRateResolver->resolveBackdated($unit, Carbon::create($year, $month, 1));
+        $discount = $this->discountService->calculateForNewBilling($unit, $resolved['applied_fee']);
 
         return Billing::query()->create([
             'unit_id' => $unit->id,
             'year' => $year,
             'month' => $month,
-            'amount' => $resolved['rate'],
+            'amount' => $resolved['applied_fee'],
+            'billing_group_id' => $resolved['billing_group_id'],
+            'rate_source' => $resolved['rate_source'],
+            'base_fee' => $resolved['cluster_fee'],
+            'applied_fee' => $resolved['applied_fee'],
+            'rate_snapshot' => $resolved['rate_snapshot'],
             'discount' => $discount['amount'],
             'discount_rule_id' => $discount['rule']?->id,
             'status_id' => '01',

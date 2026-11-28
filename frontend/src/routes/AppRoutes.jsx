@@ -22,6 +22,7 @@ const ResidentsPage = lazy(() => import('../pages/ResidentsPage.jsx'));
 const ResidentDetailPage = lazy(() => import('../pages/ResidentDetailPage.jsx'));
 const UnitsPage = lazy(() => import('../pages/UnitsPage.jsx'));
 const BillingsPage = lazy(() => import('../pages/BillingsPage.jsx'));
+const BillingGroupsPage = lazy(() => import('../pages/BillingGroupsPage.jsx'));
 const PaymentsPage = lazy(() => import('../pages/PaymentsPage.jsx'));
 const BalanceReconciliationPage = lazy(() => import('../pages/BalanceReconciliationPage.jsx'));
 const InstallmentsPage = lazy(() => import('../pages/InstallmentsPage.jsx'));
@@ -151,6 +152,7 @@ export default function AppRoutes() {
         <Route path="units" element={<Protected permissions={['units.view']}><LazyPage><UnitsPage /></LazyPage></Protected>} />
         <Route path="billings" element={<Protected permissions={['billings.view']}><LazyPage><BillingsPage key="outstanding" mode="outstanding" /></LazyPage></Protected>} />
         <Route path="billings/history" element={<Protected permissions={['billings.view']}><LazyPage><BillingsPage key="history" mode="history" /></LazyPage></Protected>} />
+        <Route path="billing-groups" element={<Protected permissions={['billing-groups.view']}><LazyPage><BillingGroupsPage /></LazyPage></Protected>} />
         <Route path="payments" element={<Protected permissions={['payments.view']}><LazyPage><PaymentsPage /></LazyPage></Protected>} />
         <Route path="admin/balance-reconciliation" element={<Protected permissions={['balances.view']}><LazyPage><BalanceReconciliationPage /></LazyPage></Protected>} />
         <Route path="payment-schemes" element={<Protected permissions={['payment-schemes.view']}><LazyPage><PaymentSchemesPage /></LazyPage></Protected>} />

@@ -279,6 +279,14 @@ export default function UnitsPage() {
                   </Descriptions.Item>
                   <Descriptions.Item label="Cluster">{detailData?.cluster?.name}</Descriptions.Item>
                   <Descriptions.Item label="Unit">{detailData?.block}-{detailData?.lot_number}</Descriptions.Item>
+                  <Descriptions.Item label="Tarif Cluster">{formatCurrency(detailData?.billing_rate?.cluster_fee)}</Descriptions.Item>
+                  <Descriptions.Item label="Sumber Tarif">
+                    {detailData?.billing_rate?.rate_source === 'billing_group'
+                      ? `Billing Group: ${detailData?.billing_rate?.billing_group_name} (${detailData?.billing_rate?.billing_group_code})`
+                      : 'Cluster'}
+                  </Descriptions.Item>
+                  {detailData?.billing_rate?.rate_source === 'billing_group' ? <Descriptions.Item label="Membership Efektif">{formatDate(detailData?.billing_rate?.membership_effective_from)}</Descriptions.Item> : null}
+                  <Descriptions.Item label="Tarif IPL Berlaku">{formatCurrency(detailData?.billing_rate?.applied_fee)}</Descriptions.Item>
                   <Descriptions.Item label="Tipe">{detailData?.property_type?.name || detailData?.propertyType?.name}</Descriptions.Item>
                   <Descriptions.Item label="Status Unit">
                     <StatusBadge type="unitOccupancy" value={detailData?.occupancy_status} />

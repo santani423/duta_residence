@@ -135,6 +135,18 @@ class Unit extends Model
         return $this->hasMany(Billing::class);
     }
 
+    public function billingGroupMemberships()
+    {
+        return $this->hasMany(BillingGroupUnit::class);
+    }
+
+    public function billingGroups()
+    {
+        return $this->belongsToMany(BillingGroup::class, 'billing_group_units')
+            ->withPivot(['id', 'effective_from', 'effective_until', 'assigned_by', 'removed_by'])
+            ->withTimestamps();
+    }
+
     public function receipts()
     {
         return $this->hasMany(Receipt::class);

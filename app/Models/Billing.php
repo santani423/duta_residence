@@ -25,7 +25,7 @@ class Billing extends Model
     ];
 
     protected $fillable = [
-        'unit_id', 'year', 'month', 'amount', 'principal_paid', 'penalty', 'penalty_paid',
+        'unit_id', 'year', 'month', 'amount', 'billing_group_id', 'rate_source', 'base_fee', 'applied_fee', 'rate_snapshot', 'principal_paid', 'penalty', 'penalty_paid',
         'penalty_waived_amount', 'penalty_notified_tier', 'discount', 'discount_rule_id',
         'discount_set_by', 'discount_set_at', 'discount_reason', 'payment_scheme_id', 'penalty_fixed', 'status_id',
         'is_penalty_eligible', 'is_discount_eligible', 'billing_type', 'approved_by',
@@ -37,6 +37,9 @@ class Billing extends Model
 
     protected $casts = [
         'amount' => 'decimal:2',
+        'base_fee' => 'decimal:2',
+        'applied_fee' => 'decimal:2',
+        'rate_snapshot' => 'array',
         'principal_paid' => 'decimal:2',
         'penalty' => 'decimal:2',
         'penalty_paid' => 'decimal:2',
@@ -72,6 +75,11 @@ class Billing extends Model
     public function unit()
     {
         return $this->belongsTo(Unit::class);
+    }
+
+    public function billingGroup()
+    {
+        return $this->belongsTo(BillingGroup::class);
     }
 
     public function status()
