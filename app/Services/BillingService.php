@@ -155,6 +155,68 @@ class BillingService
 
     public function approve(Billing $billing, int $userId, ?string $notes = null): Billing
     {
+        return DB::transaction(function () use ($billing, $userId, $notes) {
+            $lockedBilling = Billing::query()
+                ->whereKey($billing->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $this->assertCanApprove($lockedBilling);
+
+            return $this->approveLocked($lockedBilling, $userId, $notes);
+        });
+    }
+
+    /** @param array<int, int|string> $billingIds
+     *  @return Collection<int, Billing>
+     */
+    public function approveBatch(array $billingIds, int $userId, ?string $notes = null): Collection
+    {
+        return DB::transaction(function () use ($billingIds, $userId, $notes) {
+            $uniqueIds = array_values(array_unique(array_map('intval', $billingIds)));
+            $billings = Billing::query()
+                ->whereIn('id', $uniqueIds)
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get();
+
+            if (count($uniqueIds) !== count($billingIds) || $billings->count() !== count($uniqueIds)) {
+                throw ValidationException::withMessages([
+                    'billing_ids' => ['Tagihan tidak ditemukan atau ID tagihan duplikat.'],
+                ]);
+            }
+
+            foreach ($billings as $billing) {
+                $this->assertCanApprove($billing);
+            }
+
+            return $billings->map(fn (Billing $billing) => $this->approveLocked($billing, $userId, $notes));
+        });
+    }
+
+    private function assertCanApprove(Billing $billing): void
+    {
+        if ($billing->status_id === Billing::STATUS_PAID) {
+            throw ValidationException::withMessages([
+                'billing' => ["Tagihan {$billing->id} sudah lunas dan tidak dapat disetujui."],
+            ]);
+        }
+
+        if ($billing->status_id === Billing::STATUS_CANCELLED) {
+            throw ValidationException::withMessages([
+                'billing' => ["Tagihan {$billing->id} sudah dibatalkan dan tidak dapat disetujui."],
+            ]);
+        }
+
+        if ($billing->approved_at !== null) {
+            throw ValidationException::withMessages([
+                'billing' => ["Tagihan {$billing->id} sudah disetujui sebelumnya."],
+            ]);
+        }
+    }
+
+    private function approveLocked(Billing $billing, int $userId, ?string $notes): Billing
+    {
         $billing->forceFill([
             'approved_by' => $userId,
             'approved_at' => now(),

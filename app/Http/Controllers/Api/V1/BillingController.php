@@ -196,8 +196,7 @@ class BillingController extends Controller
             'approval_notes' => ['nullable', 'string', 'max:200'],
         ]);
 
-        $billings = Billing::query()->whereIn('id', $data['billing_ids'])->get()
-            ->map(fn (Billing $billing) => $service->approve($billing, $request->user()->id, $data['approval_notes'] ?? null));
+        $billings = $service->approveBatch($data['billing_ids'], $request->user()->id, $data['approval_notes'] ?? null);
 
         return $this->success($billings->values(), 'Tagihan batch berhasil disetujui.');
     }
