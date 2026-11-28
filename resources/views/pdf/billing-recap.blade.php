@@ -22,8 +22,8 @@
                     <td colspan="3">{{ $address ?: '-' }}</td>
                 </tr>
                 <tr>
-                    <td class="label">Iuran Terakhir</td>
-                    <td colspan="3">{{ $lastFee !== null ? 'Rp '.number_format($lastFee, 0, ',', '.') : '-' }}</td>
+                    <td class="label">Biaya IPKL Berjalan</td>
+                    <td colspan="3">{{ $currentClusterRate !== null ? 'Rp '.number_format($currentClusterRate, 0, ',', '.') : '-' }}</td>
                 </tr>
             </tbody>
         </table>

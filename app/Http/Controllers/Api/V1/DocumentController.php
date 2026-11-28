@@ -10,6 +10,7 @@ use App\Models\PaymentScheme;
 use App\Models\PaymentTransaction;
 use App\Models\Receipt;
 use App\Models\Unit;
+use App\Services\ClusterRateScheduleService;
 use App\Services\PaymentPrintService;
 use App\Services\PaymentSchemeService;
 use App\Services\PenaltyService;
@@ -111,7 +112,7 @@ private function kwitansi(Request $request, array $data, string $filename)
             ->download("SPK-{$billing->id}.pdf");
     }
 
-    public function billingRecap(Request $request, PenaltyService $penaltyService)
+    public function billingRecap(Request $request, PenaltyService $penaltyService, ClusterRateScheduleService $rateScheduleService)
     {
         $billings = $this->filteredBillings($request)->get();
         $penaltyDetails = $billings->mapWithKeys(fn (Billing $billing) => [$billing->id => $penaltyService->calculateInvoiceTotal($billing)]);
@@ -121,12 +122,8 @@ private function kwitansi(Request $request, array $data, string $filename)
         $residentName = $unit?->billing_payer === 'penyewa'
             ? ($unit->tenantResident?->name ?? $unit->resident?->name)
             : ($unit?->resident?->name ?? $unit?->tenantResident?->name);
-        $lastBilling = $unit?->billings()
-            ->where('status_id', '!=', Billing::STATUS_CANCELLED)
-            ->orderByDesc('year')->orderByDesc('month')
-            ->first();
-        $lastFee = $lastBilling
-            ? max(0, (float) $lastBilling->amount - (float) $lastBilling->discount)
+        $currentClusterRate = $unit?->cluster
+            ? $rateScheduleService->rateForPeriod($unit->cluster, (int) now()->year, (int) now()->month)
             : null;
         $grandTotals = [
             'principal_amount' => $penaltyDetails->sum('principal_amount'),
@@ -140,7 +137,7 @@ private function kwitansi(Request $request, array $data, string $filename)
         $adminNumber = $contact?->phone ?: ($contact?->whatsapp ?: '-');
         $printDate = now()->locale('id')->translatedFormat('d F Y');
 
-        return Pdf::loadHTML(view('pdf.billing-recap', compact('billings', 'penaltyDetails', 'unit', 'residentName', 'address', 'lastFee', 'grandTotals', 'adminNumber', 'printDate'))->render())
+        return Pdf::loadHTML(view('pdf.billing-recap', compact('billings', 'penaltyDetails', 'unit', 'residentName', 'address', 'currentClusterRate', 'grandTotals', 'adminNumber', 'printDate'))->render())
             ->download('billing-recap.pdf');
     }
 
