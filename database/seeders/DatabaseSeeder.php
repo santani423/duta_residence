@@ -33,6 +33,7 @@ class DatabaseSeeder extends Seeder
             PaymentSettingSeeder::class,
             ResidentSeeder::class,
             UnitSeeder::class,
+            BillingGroupSeeder::class,
             BillingSeeder::class,
             PaymentSeeder::class,
             ComplaintSeeder::class,
