@@ -37,6 +37,7 @@ export default function BillingsPage({ mode = 'outstanding' }) {
   const [discountTarget, setDiscountTarget] = useState(null);
   const [exporting, setExporting] = useState(null);
   const [payTarget, setPayTarget] = useState(null);
+  const [approvalTarget, setApprovalTarget] = useState(null);
   const [specialBillingEdit, setSpecialBillingEdit] = useState(null);
   const [refreshing, setRefreshing] = useState(false);
   const [form] = Form.useForm();
@@ -113,6 +114,11 @@ export default function BillingsPage({ mode = 'outstanding' }) {
   const payableIds = selectedRows.filter((row) => row.approved_at).map((row) => row.id);
   const selectedUnitId = Form.useWatch('unit_id', form);
   const backEnd = Form.useWatch('period_end', form);
+
+  function openApproval(ids) {
+    approveForm.resetFields();
+    setApprovalTarget({ ids: [...ids] });
+  }
 
   // The start of a back-billing range is decided by the unit's last billing, never by the user.
   const backRange = useQuery({
@@ -211,6 +217,7 @@ export default function BillingsPage({ mode = 'outstanding' }) {
     onSuccess: () => {
       message.success('Tagihan berhasil disetujui');
       setSelected([]);
+      setApprovalTarget(null);
       approveForm.resetFields();
       queryClient.invalidateQueries({ queryKey: ['billings'] });
     },
@@ -311,8 +318,8 @@ export default function BillingsPage({ mode = 'outstanding' }) {
               size="small"
               icon={<CheckOutlined />}
               disabled={Boolean(row.approved_at)}
-              onClick={() => approve.mutate({ ids: [row.id], notes: null })}
-              loading={approve.isPending}
+              onClick={() => openApproval([row.id])}
+              loading={approve.isPending && approvalTarget?.ids.includes(row.id)}
             >
               Approve
             </Button>
@@ -373,7 +380,7 @@ export default function BillingsPage({ mode = 'outstanding' }) {
               ) : null}
             </Can>
             <Can permission="billings.approve">
-              <Button icon={<CheckOutlined />} disabled={!pendingApprovalIds.length} onClick={() => approve.mutate({ ids: pendingApprovalIds, notes: approveForm.getFieldValue('approval_notes') })}>
+              <Button icon={<CheckOutlined />} disabled={!pendingApprovalIds.length} onClick={() => openApproval(pendingApprovalIds)}>
                 Approve Terpilih ({pendingApprovalIds.length})
               </Button>
             </Can>
@@ -517,6 +524,43 @@ export default function BillingsPage({ mode = 'outstanding' }) {
           setSelected([]);
         }}
       />
+
+      <Modal
+        title={approvalTarget?.ids.length > 1 ? `Approve ${approvalTarget.ids.length} Tagihan` : 'Approve Tagihan'}
+        open={Boolean(approvalTarget)}
+        onCancel={() => {
+          if (approve.isPending) return;
+          setApprovalTarget(null);
+          approveForm.resetFields();
+        }}
+        onOk={() => approveForm.submit()}
+        confirmLoading={approve.isPending}
+        okButtonProps={{ disabled: approve.isPending }}
+        cancelButtonProps={{ disabled: approve.isPending }}
+        closable={!approve.isPending}
+        maskClosable={!approve.isPending}
+        destroyOnHidden
+      >
+        <Form
+          form={approveForm}
+          layout="vertical"
+          onFinish={(values) => {
+            if (approve.isPending || !approvalTarget?.ids.length) return;
+            approve.mutate({
+              ids: approvalTarget.ids,
+              notes: values.approval_notes?.trim() || null,
+            });
+          }}
+        >
+          <Form.Item
+            label="Approval Notes"
+            name="approval_notes"
+            rules={[{ max: 200, message: 'Approval Notes maksimal 200 karakter' }]}
+          >
+            <Input.TextArea rows={4} maxLength={200} showCount placeholder="Opsional" disabled={approve.isPending} />
+          </Form.Item>
+        </Form>
+      </Modal>
 
       <Modal
         title={`Set Diskon - BIL-${discountTarget?.id ?? ''}`}
