@@ -28,7 +28,12 @@ export default function BillingsPage({ mode = 'outstanding' }) {
   const urlUnitId = searchParams.get('unit_id') || undefined;
   const table = useTableState({ unit_id: urlUnitId });
   const [drawer, setDrawer] = useState(null);
-  const [selected, setSelected] = useState([]);
+  const selectionScope = JSON.stringify([urlUnitId, table.filters, table.search, table.pagination.current, table.pagination.pageSize]);
+  const [selectionState, setSelectionState] = useState({ scope: null, ids: [] });
+  const selected = selectionState.scope === selectionScope ? selectionState.ids : [];
+  function setSelected(ids) {
+    setSelectionState({ scope: selectionScope, ids });
+  }
   const [discountTarget, setDiscountTarget] = useState(null);
   const [exporting, setExporting] = useState(null);
   const [payTarget, setPayTarget] = useState(null);
@@ -45,9 +50,15 @@ export default function BillingsPage({ mode = 'outstanding' }) {
     if ((table.filters.unit_id || undefined) !== urlUnitId) table.setFilters({ ...table.filters, unit_id: urlUnitId });
   }, [urlUnitId]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  function handleBillingTableChange(pagination, ...changeArgs) {
+    setSelected([]);
+    table.handleTableChange(pagination, ...changeArgs);
+  }
+
   const filterUnitId = table.filters.unit_id?.trim() || undefined;
   const pendingApprovalFilter = !isHistory && table.filters.approval_status === 'pending';
   function showPendingApprovals() {
+    setSelected([]);
     table.setFilters({ approval_status: 'pending' });
     table.setSearch('');
     setSearchParams((current) => {
@@ -81,7 +92,9 @@ export default function BillingsPage({ mode = 'outstanding' }) {
   const listUnitIds = [...new Set(rows.map((row) => row.unit_id))];
   const singleUnitId = listUnitIds.length === 1 && (billings.data?.meta?.total ?? rows.length) <= rows.length ? listUnitIds[0] : null;
   const selectedRows = rows.filter((row) => selected.includes(row.id));
-  const pendingApprovalIds = selectedRows.filter((row) => !row.approved_at).map((row) => row.id);
+  const pendingApprovalIds = selectedRows
+    .filter((row) => !row.approved_at && !['02', '04'].includes(row.status_id))
+    .map((row) => row.id);
   const payableIds = selectedRows.filter((row) => row.approved_at).map((row) => row.id);
   const selectedUnitId = Form.useWatch('unit_id', form);
   const backEnd = Form.useWatch('period_end', form);
@@ -350,7 +363,7 @@ export default function BillingsPage({ mode = 'outstanding' }) {
             </Can>
             <Can permission="billings.approve">
               <Button icon={<CheckOutlined />} disabled={!pendingApprovalIds.length} onClick={() => approve.mutate({ ids: pendingApprovalIds, notes: approveForm.getFieldValue('approval_notes') })}>
-                Approve Terpilih
+                Approve Terpilih ({pendingApprovalIds.length})
               </Button>
             </Can>
           </Space>
@@ -398,8 +411,15 @@ export default function BillingsPage({ mode = 'outstanding' }) {
                 <ResponsiveTable
                   query={billings}
                   columns={columns}
-                  onChange={table.handleTableChange}
-                  rowSelection={isHistory ? undefined : { selectedRowKeys: selected, onChange: setSelected }}
+                  onChange={handleBillingTableChange}
+                  rowSelection={isHistory ? undefined : {
+                    selectedRowKeys: selected,
+                    onChange: (keys) => {
+                      const visibleIds = new Set(rows.map((row) => row.id));
+                      setSelected(keys.filter((id) => visibleIds.has(id)));
+                    },
+                    getCheckboxProps: (row) => ({ disabled: Boolean(row.approved_at) || ['02', '04'].includes(row.status_id) }),
+                  }}
                   scrollX={isHistory ? 2000 : 1970}
                 />
               ),
