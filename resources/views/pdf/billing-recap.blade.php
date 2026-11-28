@@ -1,7 +1,7 @@
 @extends('pdf.layout')
 
 @section('content')
-    <h1 class="billing-recap-title">SURAT TAGIHAN IURAN PEMELIHARAAN KEBERSIHAN LINGKUNGAN (IPKL) PERUMAHAN DUTA INDAH RESIDANCE</h1>
+    <h1 class="billing-recap-title">SURAT TAGIHAN<br>IURAN PEMELIHARAAN KEBERSIHAN LINGKUNGAN (IPKL) PERUMAHAN DUTA INDAH RESIDANCE</h1>
     @if ($unit)
         <table class="billing-unit-meta">
             <tbody>

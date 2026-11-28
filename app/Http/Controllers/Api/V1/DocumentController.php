@@ -154,7 +154,7 @@ private function kwitansi(Request $request, array $data, string $filename)
         return response()->streamDownload(function () use ($billings, $penaltyService) {
             $out = fopen('php://output', 'w');
             fwrite($out, "\xEF\xBB\xBF"); // BOM supaya Excel mendeteksi UTF-8 dengan benar.
-            fputcsv($out, ['SURAT TAGIHAN IURAN PEMELIHARAAN KEBERSIHAN LINGKUNGAN (IPKL) PERUMAHAN DUTA INDAH RESIDANCE']);
+            fputcsv($out, ["SURAT TAGIHAN\nIURAN PEMELIHARAAN KEBERSIHAN LINGKUNGAN (IPKL) PERUMAHAN DUTA INDAH RESIDANCE"]);
             fputcsv($out, ['']);
             fputcsv($out, [
                 'ID', 'Penghuni', 'Unit', 'Cluster', 'Periode', 'Tipe', 'Keterangan', 'Pokok', 'Diskon',

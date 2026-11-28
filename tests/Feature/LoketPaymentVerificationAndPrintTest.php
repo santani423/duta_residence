@@ -7,7 +7,6 @@ use App\Models\PaymentTransaction;
 use App\Models\Receipt;
 use App\Models\User;
 use App\Services\PaymentPrintService;
-use App\Support\Terbilang;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -147,7 +146,7 @@ class LoketPaymentVerificationAndPrintTest extends TestCase
         $this->assertStringStartsWith('%PDF', $response->getContent());
     }
 
-    public function test_kuitansi_shows_amounts_from_the_stored_receipt_and_the_terbilang(): void
+    public function test_kuitansi_uses_stored_amounts_and_the_reference_layout(): void
     {
         $this->seed();
         Sanctum::actingAs(User::where('username', 'loket')->first());
@@ -163,8 +162,10 @@ class LoketPaymentVerificationAndPrintTest extends TestCase
 
         $this->assertStringContainsString($number, $html);
         $this->assertStringContainsString('Rp '.number_format((float) $receipt->grand_total, 0, ',', '.'), $html);
-        $this->assertStringContainsString(Terbilang::rupiah($receipt->grand_total), $html);
-        $this->assertStringContainsString('Sisa tagihan unit', $html);
+        foreach (['Kepada Yth,', 'No. Kuitansi', 'Tgl Pembayaran', 'Metode Bayar', 'Via Bayar', 'Kasir', 'Nominal Iuran', 'Periode Pembayaran', 'Grand Total'] as $label) {
+            $this->assertStringContainsString($label, $html);
+        }
+        $this->assertStringNotContainsString('class="frame"', $html);
     }
 
     public function test_customer_cannot_print_staff_documents(): void
