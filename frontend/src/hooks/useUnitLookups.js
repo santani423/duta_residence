@@ -40,6 +40,7 @@ export function useUnitOptions(params) {
   const query = { ...params, search: debounced || undefined, per_page: 20 };
   const units = useQuery({ queryKey: ['units', 'lookup', query], queryFn: () => api.units.list(query) });
   return {
+    items: units.data?.data || [],
     options: (units.data?.data || []).map((unit) => ({ value: unit.id, label: unitOptionLabel(unit) })),
     loading: units.isFetching,
     onSearch: setSearch,

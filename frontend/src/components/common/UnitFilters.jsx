@@ -139,7 +139,14 @@ export function UnitPicker({ value, onChange, statusId, placeholder = 'Cari ID u
         filterOption={false}
         placeholder={placeholder}
         value={value}
-        onChange={onChange}
+        onChange={(next) => {
+          const unit = units.items.find((item) => item.id === next);
+          if (unit) {
+            setClusterId(unit.cluster_id);
+            setBlock(unit.block);
+          }
+          onChange?.(next);
+        }}
         onSearch={units.onSearch}
         options={units.options}
         loading={units.loading}

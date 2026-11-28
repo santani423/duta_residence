@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Billing;
 use App\Models\Unit;
 use App\Models\User;
+use App\Services\BillingService;
 use Database\Seeders\EstateSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Spatie\Permission\Models\Permission;
@@ -66,6 +67,63 @@ class SpecialBillingDescriptionTest extends TestCase
             'billing_type' => 'special',
             'description' => 'Iuran kebersihan tambahan',
         ]);
+    }
+
+    public function test_special_billings_can_coexist_with_regular_and_other_distinct_special_billings(): void
+    {
+        $unit = Unit::factory()->create();
+        $regular = Billing::factory()->create([
+            'unit_id' => $unit->id,
+            'year' => 2026,
+            'month' => 2,
+            'billing_type' => 'regular',
+        ]);
+        $this->authenticateAuthorizedUser();
+
+        $this->postJson('/api/v1/billings/prepare-special', [
+            'unit_id' => $unit->id,
+            'year' => 2026,
+            'month' => 2,
+            'amount' => 1000,
+            'description' => 'Biaya kebersihan tambahan',
+        ])->assertCreated()->assertJsonPath('data.billing_type', 'special');
+
+        $this->postJson('/api/v1/billings/prepare-special', [
+            'unit_id' => $unit->id,
+            'year' => 2026,
+            'month' => 2,
+            'amount' => 2000,
+            'description' => 'Biaya keamanan tambahan',
+        ])->assertCreated();
+
+        $this->postJson('/api/v1/billings/prepare-special', [
+            'unit_id' => $unit->id,
+            'year' => 2026,
+            'month' => 2,
+            'amount' => 1000,
+            'description' => 'Biaya kebersihan tambahan',
+        ])->assertUnprocessable()->assertJsonValidationErrors('description');
+
+        $this->assertDatabaseHas('billings', ['id' => $regular->id]);
+        $this->assertDatabaseCount('billings', 3);
+    }
+
+    public function test_monthly_generation_still_creates_regular_billing_when_special_billing_exists(): void
+    {
+        $unit = Unit::factory()->create();
+        $user = $this->authorizedUser();
+        $service = app(BillingService::class);
+
+        $service->prepareSpecial($unit, 2026, 2, 1000, 'Biaya tambahan', $user->id);
+        $service->prepareMonthly(2026, 2, $user->id);
+
+        $this->assertDatabaseHas('billings', [
+            'unit_id' => $unit->id,
+            'year' => 2026,
+            'month' => 2,
+            'billing_type' => 'regular',
+        ]);
+        $this->assertDatabaseCount('billings', 2);
     }
 
     public function test_special_billing_description_can_be_updated_and_returned(): void

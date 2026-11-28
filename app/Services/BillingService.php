@@ -7,6 +7,7 @@ use App\Models\Unit;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class BillingService
 {
@@ -30,6 +31,7 @@ class BillingService
                 ->whereIn('unit_id', $units->pluck('id'))
                 ->where('year', $year)
                 ->where('month', $month)
+                ->where('billing_type', '!=', 'special')
                 ->get()
                 ->keyBy('unit_id');
 
@@ -62,22 +64,42 @@ class BillingService
 
     public function prepareSpecial(Unit $unit, int $year, int $month, float $amount, string $description, int $userId): Billing
     {
-        $discount = $this->discountService->calculateForNewBilling($unit, $amount);
+        return DB::transaction(function () use ($unit, $year, $month, $amount, $description, $userId) {
+            $unit = Unit::query()->whereKey($unit->getKey())->lockForUpdate()->firstOrFail();
+            $description = trim($description);
 
-        return Billing::query()->create([
-            'unit_id' => $unit->id,
-            'year' => $year,
-            'month' => $month,
-            'amount' => $amount,
-            'discount' => $discount['amount'],
-            'discount_rule_id' => $discount['rule']?->id,
-            'status_id' => '01',
-            'billing_type' => 'special',
-            'description' => $description,
-            'is_penalty_eligible' => $unit->is_penalty_eligible,
-            'is_discount_eligible' => $unit->is_discount_eligible,
-            'created_by' => $userId,
-        ]);
+            $duplicateExists = Billing::withTrashed()
+                ->where('unit_id', $unit->id)
+                ->where('year', $year)
+                ->where('month', $month)
+                ->where('billing_type', 'special')
+                ->where('amount', $amount)
+                ->where('description', $description)
+                ->exists();
+
+            if ($duplicateExists) {
+                throw ValidationException::withMessages([
+                    'description' => ['Tagihan khusus yang identik sudah tersedia.'],
+                ]);
+            }
+
+            $discount = $this->discountService->calculateForNewBilling($unit, $amount);
+
+            return Billing::query()->create([
+                'unit_id' => $unit->id,
+                'year' => $year,
+                'month' => $month,
+                'amount' => $amount,
+                'discount' => $discount['amount'],
+                'discount_rule_id' => $discount['rule']?->id,
+                'status_id' => '01',
+                'billing_type' => 'special',
+                'description' => $description,
+                'is_penalty_eligible' => $unit->is_penalty_eligible,
+                'is_discount_eligible' => $unit->is_discount_eligible,
+                'created_by' => $userId,
+            ]);
+        });
     }
 
     /**
