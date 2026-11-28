@@ -24,7 +24,7 @@ import MoneyInput from '../components/common/MoneyInput.jsx';
 // mode 'history' = Riwayat Tagihan (semua status, lintas tahun). Tidak ada filter tahun bawaan.
 export default function BillingsPage({ mode = 'outstanding' }) {
   const isHistory = mode === 'history';
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const urlUnitId = searchParams.get('unit_id') || undefined;
   const table = useTableState({ unit_id: urlUnitId });
   const [drawer, setDrawer] = useState(null);
@@ -46,6 +46,16 @@ export default function BillingsPage({ mode = 'outstanding' }) {
   }, [urlUnitId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const filterUnitId = table.filters.unit_id?.trim() || undefined;
+  const pendingApprovalFilter = !isHistory && table.filters.approval_status === 'pending';
+  function showPendingApprovals() {
+    table.setFilters({ approval_status: 'pending' });
+    table.setSearch('');
+    setSearchParams((current) => {
+      const next = new URLSearchParams(current);
+      next.delete('unit_id');
+      return next;
+    });
+  }
   // Halaman Tagihan: filter status baru tersedia setelah unit dipilih (Belum Bayar / Lunas).
   // Tanpa unit, status diabaikan dan daftar tetap berisi tagihan belum lunas.
   const outstandingStatus = filterUnitId ? table.params.status_id : undefined;
@@ -54,10 +64,17 @@ export default function BillingsPage({ mode = 'outstanding' }) {
   }, [isHistory, filterUnitId]); // eslint-disable-line react-hooks/exhaustive-deps
   const listParams = isHistory
     ? table.params
-    : { ...table.params, status_id: outstandingStatus, outstanding: outstandingStatus === '02' ? undefined : 1 };
+    : {
+      ...table.params,
+      status_id: pendingApprovalFilter ? undefined : outstandingStatus,
+      outstanding: pendingApprovalFilter || outstandingStatus === '02' ? undefined : 1,
+    };
   const billings = useQuery({ queryKey: ['billings', mode, listParams], queryFn: () => api.billings.list(listParams) });
   // Ringkasan selalu menghitung tunggakan, tidak terpengaruh filter status.
-  const { page: _p, per_page: _pp, status_id: _s, ...summaryParams } = isHistory ? listParams : { ...listParams, outstanding: 1 };
+  const summarySource = isHistory ? listParams : { ...listParams, outstanding: 1 };
+  const summaryParams = Object.fromEntries(
+    Object.entries(summarySource).filter(([key]) => !['page', 'per_page', 'status_id', 'approval_status'].includes(key)),
+  );
   const summary = useQuery({ queryKey: ['billings', 'summary', mode, summaryParams], queryFn: () => api.billings.summary(summaryParams), enabled: !isHistory });
   // Bila daftar hanya berisi satu unit (mis. difilter per unit), petugas bisa memilih beberapa tagihan lalu langsung membayarnya.
   const rows = billings.data?.data || [];
@@ -342,10 +359,26 @@ export default function BillingsPage({ mode = 'outstanding' }) {
         <UnitFilterFields value={table.filters} onChange={table.setFilters} />
         <InputNumber placeholder="Tahun" value={table.filters.year} onChange={(value) => table.setFilters({ ...table.filters, year: value })} className="filter-input" />
         <Select allowClear placeholder="Bulan" value={table.filters.month} onChange={(value) => table.setFilters({ ...table.filters, month: value })} className="filter-input" options={Array.from({ length: 12 }, (_, index) => ({ value: index + 1, label: dayjs().month(index).format('MMMM') }))} />
+        {!isHistory ? (
+          <Select
+            allowClear
+            placeholder="Approval"
+            value={table.filters.approval_status}
+            onChange={(value) => table.setFilters({ ...table.filters, approval_status: value, ...(value === 'pending' ? { status_id: undefined } : {}) })}
+            className="filter-input"
+            options={[{ value: 'pending', label: 'Perlu Approval' }, { value: 'approved', label: 'Sudah Disetujui' }]}
+          />
+        ) : null}
         {isHistory || filterUnitId ? (
           <Select allowClear placeholder="Status" value={table.filters.status_id} onChange={(value) => table.setFilters({ ...table.filters, status_id: value })} className="filter-input" options={[{ value: '01', label: 'Belum Bayar' }, { value: '02', label: 'Lunas' }]} />
         ) : null}
       </FilterBar>
+
+      {isHistory ? null : (
+        <Can permission="billings.approve">
+          <PendingApprovalAlert onShowPending={showPendingApprovals} />
+        </Can>
+      )}
 
       {isHistory ? null : (
         <Row gutter={[16, 16]} className="section-row">
@@ -510,6 +543,27 @@ export default function BillingsPage({ mode = 'outstanding' }) {
         </Form>
       </Modal>
     </section>
+  );
+}
+
+function PendingApprovalAlert({ onShowPending }) {
+  const pendingApproval = useQuery({
+    queryKey: ['billings', 'pending-approval-count'],
+    queryFn: () => api.billings.pendingApproval({ per_page: 1 }),
+  });
+  const count = pendingApproval.data?.meta?.total ?? 0;
+
+  if (!count) return null;
+
+  return (
+    <Alert
+      type="warning"
+      showIcon
+      className="section-row"
+      message={`${count} tagihan perlu approval`}
+      description="Tagihan yang belum disetujui belum dapat diproses pembayarannya."
+      action={<Button size="small" onClick={onShowPending}>Tampilkan Semua</Button>}
+    />
   );
 }
 

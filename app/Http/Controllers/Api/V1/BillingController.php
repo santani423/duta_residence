@@ -235,6 +235,8 @@ class BillingController extends Controller
             ->when($request->query('year'), fn ($q, $value) => $q->where('year', $value))
             ->when($request->query('month'), fn ($q, $value) => $q->where('month', $value))
             ->when($request->query('status_id'), fn ($q, $value) => $q->where('status_id', $value))
+            ->when($request->query('approval_status') === 'pending', fn ($q) => $q->whereNull('approved_at')->where('status_id', Billing::STATUS_UNPAID))
+            ->when($request->query('approval_status') === 'approved', fn ($q) => $q->whereNotNull('approved_at'))
             // Halaman "Tagihan": hanya yang belum lunas (Belum Bayar + Sebagian) dari SEMUA tahun.
             // Riwayat Tagihan tidak mengirim flag ini sehingga semua status ikut tampil.
             ->when($request->boolean('outstanding'), fn ($q) => $q->outstanding())

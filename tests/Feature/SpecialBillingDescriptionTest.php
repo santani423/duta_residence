@@ -69,6 +69,36 @@ class SpecialBillingDescriptionTest extends TestCase
         ]);
     }
 
+    public function test_billing_list_can_be_filtered_by_approval_status(): void
+    {
+        $unit = Unit::factory()->create();
+        $pending = Billing::factory()->create([
+            'unit_id' => $unit->id,
+            'year' => 2026,
+            'month' => 1,
+            'status_id' => Billing::STATUS_UNPAID,
+            'approved_at' => null,
+        ]);
+        $approved = Billing::factory()->create([
+            'unit_id' => $unit->id,
+            'year' => 2026,
+            'month' => 2,
+            'status_id' => Billing::STATUS_UNPAID,
+            'approved_at' => now(),
+        ]);
+        $this->authenticateAuthorizedUser();
+
+        $this->getJson('/api/v1/billings?approval_status=pending&per_page=50')
+            ->assertOk()
+            ->assertJsonPath('meta.total', 1)
+            ->assertJsonPath('data.0.id', $pending->id);
+
+        $this->getJson('/api/v1/billings?approval_status=approved&per_page=50')
+            ->assertOk()
+            ->assertJsonPath('meta.total', 1)
+            ->assertJsonPath('data.0.id', $approved->id);
+    }
+
     public function test_special_billings_can_coexist_with_regular_and_other_distinct_special_billings(): void
     {
         $unit = Unit::factory()->create();
