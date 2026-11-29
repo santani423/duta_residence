@@ -77,7 +77,6 @@ function useLandingHeadEffects(content) {
       }
     }
 
-    created.push(injectTag('style', site?.custom_css, { 'data-landing-injected': 'custom-css' }));
     created.push(injectTag('script', site?.analytics_script, { 'data-landing-injected': 'analytics' }));
     created.push(injectTag('script', site?.pixel_script, { 'data-landing-injected': 'pixel' }));
     created.push(injectTag('script', site?.custom_js, { 'data-landing-injected': 'custom-js' }));

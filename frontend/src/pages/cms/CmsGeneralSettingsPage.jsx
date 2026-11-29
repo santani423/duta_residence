@@ -3,7 +3,7 @@ import { api } from '../../services/estateApi.js';
 
 const config = {
   title: 'Pengaturan Umum',
-  subtitle: 'Identitas situs, tema default, mode pemeliharaan, serta script analytics/pixel dan CSS/JS kustom untuk landing page.',
+  subtitle: 'Identitas situs, tema default, mode pemeliharaan, dan CSS kustom untuk landing page.',
   resource: api.cms.settings.general,
   queryKey: 'cms-settings-general',
   fields: [
@@ -24,10 +24,6 @@ const config = {
     { name: 'secondary_color', label: 'Warna Sekunder', type: 'text', tooltip: 'Kode hex, contoh: #f59e0b' },
     { name: 'maintenance_mode', label: 'Mode Pemeliharaan Landing Page', type: 'switch', tooltip: 'Hanya menonaktifkan tampilan landing page publik — halaman login dan aplikasi tetap dapat diakses.' },
     { name: 'maintenance_message', label: 'Pesan Mode Pemeliharaan', type: 'textarea', span: 'full' },
-    { name: 'analytics_script', label: 'Script Analytics (mis. Google Analytics)', type: 'textarea', span: 'full', rows: 4 },
-    { name: 'pixel_script', label: 'Script Pixel (mis. Meta Pixel)', type: 'textarea', span: 'full', rows: 4 },
-    { name: 'custom_css', label: 'Custom CSS', type: 'textarea', span: 'full', rows: 6 },
-    { name: 'custom_js', label: 'Custom JavaScript', type: 'textarea', span: 'full', rows: 6 },
   ],
 };
 

@@ -31,11 +31,14 @@ class SiteSettingController extends Controller
             'default_language' => ['required', 'string', 'max:10'],
             'maintenance_mode' => ['required', 'boolean'],
             'maintenance_message' => ['nullable', 'string', 'max:500'],
-            'analytics_script' => ['nullable', 'string'],
-            'pixel_script' => ['nullable', 'string'],
-            'custom_css' => ['nullable', 'string'],
-            'custom_js' => ['nullable', 'string'],
+            'custom_css' => ['nullable', 'string', 'max:100000'],
         ]);
+
+        // Arbitrary JavaScript is never accepted or retained. Existing values
+        // are cleared during the first settings save to remediate stored scripts.
+        $data['analytics_script'] = null;
+        $data['pixel_script'] = null;
+        $data['custom_js'] = null;
 
         $setting = SiteSetting::current();
         $old = $setting->toArray();
