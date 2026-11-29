@@ -22,7 +22,7 @@ class LandingServiceController extends Controller
             ->when($request->query('category_id'), fn ($q, $value) => $q->where('category_id', $value))
             ->ordered();
 
-        return $this->paginated($query->paginate($request->integer('per_page', 20)));
+        return $this->paginated($query->paginate(100));
     }
 
     public function store(Request $request, AuditService $auditService)

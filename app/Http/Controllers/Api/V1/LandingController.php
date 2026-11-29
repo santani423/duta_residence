@@ -95,7 +95,7 @@ class LandingController extends Controller
 
     public function event(string $slug)
     {
-        $event = LandingEvent::query()->active()->where('slug', $slug)->with('banner')->firstOrFail();
+        $event = LandingEvent::query()->active()->published()->where('slug', $slug)->with('banner')->firstOrFail();
 
         return $this->success($event);
     }

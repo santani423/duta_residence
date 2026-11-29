@@ -46,8 +46,8 @@ export default function CmsMediaLibraryPage() {
     onError: (error) => message.error(getApiErrorMessage(error)),
   });
 
-  const items = list.data?.data?.data || [];
-  const meta = list.data?.data?.meta;
+  const items = list.data?.data || [];
+  const meta = list.data?.meta;
 
   return (
     <section>

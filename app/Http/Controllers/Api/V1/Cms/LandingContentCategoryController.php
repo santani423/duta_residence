@@ -21,7 +21,7 @@ class LandingContentCategoryController extends Controller
             ->when($request->query('group'), fn ($q, $value) => $q->where('group', $value))
             ->ordered();
 
-        return $this->paginated($query->paginate($request->integer('per_page', 20)));
+        return $this->paginated($query->paginate(min(max($request->integer('per_page', 20), 1), 100)));
     }
 
     public function store(Request $request, AuditService $auditService)

@@ -20,6 +20,7 @@ trait HasOrder
     {
         $sibling = static::query()
             ->where('id', '!=', $this->id)
+            ->where('is_active', true)
             ->when($direction === 'up', fn ($q) => $q->where('order', '<=', $this->order)->orderByDesc('order'))
             ->when($direction === 'down', fn ($q) => $q->where('order', '>=', $this->order)->orderBy('order'))
             ->first();

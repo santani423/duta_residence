@@ -22,7 +22,7 @@ import CmsImageField, { pickMediaUrl } from './fields/CmsImageField.jsx';
 export default function CmsGalleryAlbumsPage() {
   const table = useTableState();
   const categories = useQuery({ queryKey: ['cms-categories', 'gallery'], queryFn: () => api.cms.categories.list({ group: 'gallery', per_page: 100 }) });
-  const categoryOptions = (categories.data?.data?.data || []).map((category) => ({ value: category.id, label: category.name }));
+  const categoryOptions = (categories.data?.data || []).map((category) => ({ value: category.id, label: category.name }));
   const [albumDrawer, setAlbumDrawer] = useState({ type: null, record: null });
   const [itemsDrawer, setItemsDrawer] = useState({ open: false, album: null });
   const [itemForm] = Form.useForm();
@@ -115,6 +115,7 @@ export default function CmsGalleryAlbumsPage() {
   }
 
   const albumType = Form.useWatch('type', itemForm);
+  const [editingItem, setEditingItem] = useState(null);
 
   return (
     <section>
@@ -265,6 +266,15 @@ export default function CmsGalleryAlbumsPage() {
                   <Button size="small" icon={<ArrowDownOutlined />} onClick={() => reorderItem.mutate({ id: item.id, direction: 'down' })} />
                   <Button
                     size="small"
+                    icon={<EditOutlined />}
+                    aria-label={`Edit item ${item.caption || item.id}`}
+                    onClick={() => {
+                      setEditingItem(item);
+                      itemForm.setFieldsValue(item);
+                    }}
+                  />
+                  <Button
+                    size="small"
                     danger
                     icon={<DeleteOutlined />}
                     onClick={() => Modal.confirm({ title: 'Hapus item ini?', okText: 'Hapus', okButtonProps: { danger: true }, onOk: () => removeItem.mutate(item.id) })}
@@ -274,7 +284,7 @@ export default function CmsGalleryAlbumsPage() {
             </Card>
           ))}
 
-          <Card size="small" title="Tambah Item">
+          <Card size="small" title={editingItem ? 'Edit Item' : 'Tambah Item'}>
             <Form form={itemForm} layout="vertical" onFinish={saveItem.mutate} initialValues={{ type: 'image', is_active: true }}>
               <Form.Item label="Tipe" name="type" rules={[{ required: true }]}>
                 <Select options={[{ value: 'image', label: 'Gambar' }, { value: 'video', label: 'Video (URL)' }]} />
@@ -292,7 +302,7 @@ export default function CmsGalleryAlbumsPage() {
                 <Input />
               </Form.Item>
               <Button type="primary" htmlType="submit" loading={saveItem.isPending} icon={<PlusOutlined />}>
-                Tambah Item
+                {editingItem ? 'Simpan Perubahan' : 'Tambah Item'}
               </Button>
             </Form>
           </Card>

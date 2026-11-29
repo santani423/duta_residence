@@ -56,6 +56,26 @@ function HeroCopy({ slide, stats }) {
 }
 
 function HeroVisual({ slide }) {
+  if (slide.video_url) {
+    const youtube = slide.video_url.match(/(?:youtu\.be\/|youtube\.com\/watch\?v=|youtube\.com\/embed\/)([\w-]+)/);
+    const vimeo = slide.video_url.match(/vimeo\.com\/([\d]+)/);
+    const embed = youtube
+      ? `https://www.youtube.com/embed/${youtube[1]}`
+      : vimeo ? `https://player.vimeo.com/video/${vimeo[1]}` : null;
+
+    return (
+      <div className="lp-hero-visual">
+        <div className="lp-hero-photo">
+          {embed ? (
+            <iframe src={embed} title={slide.title} allowFullScreen style={{ width: '100%', height: '100%', border: 0 }} />
+          ) : /^https?:\/\/.*\.(mp4|webm|ogg)(\?.*)?$/i.test(slide.video_url) ? (
+            <video src={slide.video_url} controls playsInline preload="metadata" poster={slide.img} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+          ) : null}
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="lp-hero-visual">
       <div className="lp-hero-photo">

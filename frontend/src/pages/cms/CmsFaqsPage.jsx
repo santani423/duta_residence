@@ -4,7 +4,7 @@ import { api } from '../../services/estateApi.js';
 
 export default function CmsFaqsPage() {
   const categories = useQuery({ queryKey: ['cms-categories', 'faq'], queryFn: () => api.cms.categories.list({ group: 'faq', per_page: 100 }) });
-  const categoryOptions = (categories.data?.data?.data || []).map((category) => ({ value: category.id, label: category.name }));
+  const categoryOptions = (categories.data?.data || []).map((category) => ({ value: category.id, label: category.name }));
 
   const config = {
     titleSingular: 'FAQ',

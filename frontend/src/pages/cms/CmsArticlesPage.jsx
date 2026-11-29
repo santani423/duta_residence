@@ -11,7 +11,7 @@ const statusOptions = [
 
 export default function CmsArticlesPage() {
   const categories = useQuery({ queryKey: ['cms-categories', 'news'], queryFn: () => api.cms.categories.list({ group: 'news', per_page: 100 }) });
-  const categoryOptions = (categories.data?.data?.data || []).map((category) => ({ value: category.id, label: category.name }));
+  const categoryOptions = (categories.data?.data || []).map((category) => ({ value: category.id, label: category.name }));
 
   const config = {
     titleSingular: 'Artikel',

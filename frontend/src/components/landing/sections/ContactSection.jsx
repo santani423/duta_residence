@@ -4,21 +4,9 @@ import { useState } from 'react';
 import { CONTACT_INFO } from '../../../constants/landingContent.js';
 import { useLandingContent } from '../../../state/LandingContentContext.jsx';
 import Reveal from '../Reveal.jsx';
+import { api } from '../../../services/estateApi.js';
 
 const { TextArea } = Input;
-
-// Simulated submission until a public contact endpoint is available on the backend.
-function submitContactMessage(values) {
-  return new Promise((resolve, reject) => {
-    setTimeout(() => {
-      if (values.email && values.message) {
-        resolve({ ok: true });
-      } else {
-        reject(new Error('Pengiriman gagal, silakan coba lagi.'));
-      }
-    }, 800);
-  });
-}
 
 export default function ContactSection() {
   const [form] = Form.useForm();
@@ -31,7 +19,7 @@ export default function ContactSection() {
   async function handleFinish(values) {
     setSubmitting(true);
     try {
-      await submitContactMessage(values);
+      await api.post('/contact', values);
       message.success('Pesan Anda berhasil dikirim. Tim kami akan segera menghubungi Anda.');
       form.resetFields();
     } catch (err) {

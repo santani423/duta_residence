@@ -20,7 +20,7 @@ class LandingTestimonialController extends Controller
             ->when($request->query('search'), fn ($q, $value) => $q->where('name', 'like', "%{$value}%"))
             ->ordered();
 
-        return $this->paginated($query->paginate($request->integer('per_page', 20)));
+        return $this->paginated($query->paginate(min(max($request->integer('per_page', 20), 1), 100)));
     }
 
     public function store(Request $request, AuditService $auditService)

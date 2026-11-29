@@ -20,7 +20,7 @@ class LandingSocialLinkController extends Controller
             ->when($request->query('search'), fn ($q, $value) => $q->where('platform', 'like', "%{$value}%"))
             ->ordered();
 
-        return $this->paginated($query->paginate($request->integer('per_page', 20)));
+        return $this->paginated($query->paginate(50));
     }
 
     public function store(Request $request, AuditService $auditService)

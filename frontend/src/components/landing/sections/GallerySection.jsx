@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { Modal } from 'antd';
 import { useState } from 'react';
-import { LoadingState } from '../../common/ApiState.jsx';
+import { ErrorState, LoadingState } from '../../common/ApiState.jsx';
 import { api } from '../../../services/estateApi.js';
 import { useLandingContent } from '../../../state/LandingContentContext.jsx';
 import { cmsImageUrl } from '../../../utils/cmsMedia.js';
@@ -34,6 +34,10 @@ function GalleryAlbumBody({ slug }) {
 
   if (query.isLoading) {
     return <LoadingState />;
+  }
+
+  if (query.isError) {
+    return <ErrorState onRetry={query.refetch} />;
   }
 
   const items = query.data?.data?.items || [];

@@ -62,7 +62,9 @@ function useLandingHeadEffects(content) {
     created.push(upsertMeta('name', 'keywords', seo?.meta_keywords));
     created.push(upsertMeta('property', 'og:title', seo?.og_title || seo?.meta_title));
     created.push(upsertMeta('property', 'og:description', seo?.og_description || seo?.meta_description));
+    created.push(upsertMeta('property', 'og:image', seo?.og_image));
     created.push(upsertMeta('name', 'twitter:card', seo?.twitter_card_type));
+    created.push(upsertMeta('name', 'twitter:image', seo?.og_image));
 
     if (seo?.structured_data) {
       try {

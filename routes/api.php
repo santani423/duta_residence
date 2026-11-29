@@ -100,6 +100,7 @@ Route::get('landing/content', [LandingController::class, 'content']);
 Route::get('landing/articles/{slug}', [LandingController::class, 'article']);
 Route::get('landing/events/{slug}', [LandingController::class, 'event']);
 Route::get('landing/gallery-albums/{slug}', [LandingController::class, 'galleryAlbum']);
+Route::post('landing/contact', [\App\Http\Controllers\Api\V1\PublicContactController::class, 'store'])->middleware('throttle:60,1');
 Route::get('site-identity', [LandingController::class, 'identity']);
 
 // `single-session`: hanya sesi aktif akun yang diterima; token dari login di perangkat lain ditolak 401 SESSION_REVOKED.

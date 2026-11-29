@@ -370,6 +370,7 @@ export const api = {
     article: (slug) => http.get(`/landing/articles/${slug}`),
     event: (slug) => http.get(`/landing/events/${slug}`),
     identity: () => http.get('/site-identity'),
+    galleryAlbum: (slug) => http.get(`/landing/gallery-albums/${encodeURIComponent(slug)}`),
   },
   cms: {
     media: {
