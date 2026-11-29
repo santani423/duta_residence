@@ -48,13 +48,15 @@ class MediaController extends Controller
             ->when($request->query('mime_type'), fn ($q, $value) => $q->where('mime_type', 'like', "{$value}%"))
             ->latest();
 
-        return $this->paginated($query->paginate($request->integer('per_page', 24)));
+        $perPage = min($request->integer('per_page', 24), 100);
+
+        return $this->paginated($query->paginate($perPage));
     }
 
     public function store(Request $request, AuditService $auditService, MediaProcessingService $mediaProcessingService)
     {
         $data = $request->validate([
-            'file' => ['required', 'file', 'image', 'max:10240'],
+            'file' => ['required', 'file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:10240'],
             'alt_text' => ['nullable', 'string', 'max:255'],
             'entity_type' => ['nullable', 'string', 'max:100'],
             'entity_id' => ['nullable', 'string', 'max:50'],

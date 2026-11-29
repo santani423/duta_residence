@@ -20,10 +20,14 @@ class MediaProcessingService
 {
     public function storeUploadedFile(UploadedFile $file, ?int $uploadedBy = null, ?string $altText = null): MediaAsset
     {
-        $extension = strtolower($file->getClientOriginalExtension() ?: 'jpg');
         $directory = 'landing-media/'.now()->format('Y/m');
         $basename = (string) Str::uuid();
-        $relativePath = $file->storeAs($directory, "{$basename}.{$extension}", 'public');
+        $relativePath = "{$directory}/{$basename}.webp";
+
+        $image = Image::decodePath($file->getRealPath())
+            ->scaleDown(width: 4096, height: 4096);
+
+        Storage::disk('public')->put($relativePath, (string) $image->encode(new WebpEncoder(quality: 82)));
 
         return $this->buildAsset($relativePath, $directory, $basename, $uploadedBy, $altText);
     }
@@ -41,11 +45,17 @@ class MediaProcessingService
             return null;
         }
 
-        $extension = 'jpg';
         $directory = 'landing-media/'.now()->format('Y/m');
         $basename = (string) Str::uuid();
-        $relativePath = "{$directory}/{$basename}.{$extension}";
-        Storage::disk('public')->put($relativePath, $response->body());
+        $relativePath = "{$directory}/{$basename}.webp";
+
+        try {
+            $image = Image::decode($response->body())
+                ->scaleDown(width: 4096, height: 4096);
+            Storage::disk('public')->put($relativePath, (string) $image->encode(new WebpEncoder(quality: 82)));
+        } catch (\Throwable) {
+            return null;
+        }
 
         return $this->buildAsset($relativePath, $directory, $basename, $uploadedBy, $altText);
     }
